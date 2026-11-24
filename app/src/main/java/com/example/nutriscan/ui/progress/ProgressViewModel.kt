@@ -1,0 +1,90 @@
+package com.example.nutriscan.ui.progress
+
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.nutriscan.common.Resource
+import com.example.nutriscan.domain.use_cases.DeleteMealEntryUseCase
+import com.example.nutriscan.domain.use_cases.GetHistoryUseCase
+import com.example.nutriscan.domain.use_cases.GetWeeklyStatsUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import javax.inject.Inject
+
+/**
+ * ViewModel responsable des métriques de progression, des graphiques hebdomadaires
+ * et de l'historique complet des repas.
+ * Conforme au pattern MVVM réactif de l'application de référence Crypto.
+ */
+@HiltViewModel
+class ProgressViewModel @Inject constructor(
+    private val getWeeklyStatsUseCase: GetWeeklyStatsUseCase,
+    private val getHistoryUseCase: GetHistoryUseCase,
+    private val deleteMealEntryUseCase: DeleteMealEntryUseCase
+) : ViewModel() {
+
+    private val _state = mutableStateOf(ProgressState())
+    val state: State<ProgressState> = _state
+
+    init {
+        loadWeeklyStats()
+        loadHistory()
+    }
+
+    fun loadWeeklyStats() {
+        getWeeklyStatsUseCase().onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(
+                        isLoading = result.data == null,
+                        weeklyStats = result.data ?: _state.value.weeklyStats
+                    )
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        weeklyStats = result.data,
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun loadHistory() {
+        getHistoryUseCase().onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    // Maintient l'état précédent pendant le chargement
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        historyEntries = result.data ?: emptyList(),
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun deleteMeal(mealId: Long) {
+        deleteMealEntryUseCase(mealId).onEach { result ->
+            if (result is Resource.Error) {
+                _state.value = _state.value.copy(error = result.message)
+            }
+        }.launchIn(viewModelScope)
+    }
+}
