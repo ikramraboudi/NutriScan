@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Resource
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
+import com.example.nutriscan.domain.models.Nutriments
 import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.domain.use_cases.AddMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.AnalyzeMealPhotoUseCase
@@ -244,6 +245,63 @@ class ScanViewModel @Inject constructor(
         )
         addMealEntryUseCase(entry).onEach { result ->
             if (result is Resource.Success) {
+                onComplete()
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
+     * Bascule le mode actif du scanner (code-barres ou OCR tableau nutritionnel).
+     */
+    fun setScanMode(mode: ScanMode) {
+        _state.value = _state.value.copy(scanMode = mode)
+    }
+
+    /**
+     * Traitement du résultat de l'analyse OCR d'un tableau nutritionnel.
+     */
+    fun onNutritionOcrDetected(nutriments: Nutriments, rawText: String) {
+        _state.value = _state.value.copy(
+            ocrNutriments = nutriments,
+            ocrRawText = rawText
+        )
+    }
+
+    /**
+     * Réinitialise le résultat de l'OCR pour reprendre le scan.
+     */
+    fun clearOcrResult() {
+        _state.value = _state.value.copy(
+            ocrNutriments = null,
+            ocrRawText = null
+        )
+    }
+
+    /**
+     * Enregistre l'aliment scanné via OCR dans le journal quotidien.
+     */
+    fun addOcrProductToDiary(
+        foodName: String,
+        grams: Double,
+        mealType: MealType,
+        date: String,
+        onComplete: () -> Unit
+    ) {
+        val nutriments = _state.value.ocrNutriments ?: return
+        val ratio = (grams / 100.0).coerceAtLeast(0.01)
+        val entry = MealEntry(
+            foodName = foodName.ifBlank { "Aliment scanné (OCR)" },
+            mealType = mealType,
+            grams = grams,
+            calories = Math.round(nutriments.calories * ratio * 10.0) / 10.0,
+            proteins = Math.round(nutriments.proteins * ratio * 10.0) / 10.0,
+            carbs = Math.round(nutriments.carbs * ratio * 10.0) / 10.0,
+            fat = Math.round(nutriments.fat * ratio * 10.0) / 10.0,
+            date = date
+        )
+        addMealEntryUseCase(entry).onEach { result ->
+            if (result is Resource.Success) {
+                clearOcrResult()
                 onComplete()
             }
         }.launchIn(viewModelScope)

@@ -1,7 +1,16 @@
 package com.example.nutriscan.ui.scan
 
 import com.example.nutriscan.domain.models.DetectedFood
+import com.example.nutriscan.domain.models.Nutriments
 import com.example.nutriscan.domain.models.Product
+
+/**
+ * Mode actif de capture du scanner.
+ */
+enum class ScanMode {
+    BARCODE,
+    NUTRITION_OCR
+}
 
 /**
  * État immuable de l'interface utilisateur pour l'ensemble du flux de scan,
@@ -10,6 +19,7 @@ import com.example.nutriscan.domain.models.Product
  */
 data class ScanState(
     val isLoading: Boolean = false,
+    val scanMode: ScanMode = ScanMode.BARCODE,
     val scannedBarcode: String? = null,
     val product: Product? = null,
     val alternatives: List<Product> = emptyList(),
@@ -21,5 +31,8 @@ data class ScanState(
     val mealImageUri: String? = null,
     val error: String? = null,
     val isTorchEnabled: Boolean = false,
-    val allergenAlerts: List<String> = emptyList()
+    val allergenAlerts: List<String> = emptyList(),
+    // OCR Tableau nutritionnel ML Kit
+    val ocrNutriments: Nutriments? = null,
+    val ocrRawText: String? = null
 )

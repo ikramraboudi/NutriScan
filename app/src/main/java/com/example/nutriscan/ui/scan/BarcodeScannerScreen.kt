@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -60,10 +62,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.nutriscan.ui.components.ScannerOverlay
 import com.example.nutriscan.ui.theme.DarkScannerBg
 import com.example.nutriscan.ui.theme.PrimaryGreen
+import java.time.LocalDate
 import java.util.concurrent.Executors
 
 /**
- * Écran du scanner de code-barres en direct utilisant CameraX et ML Kit.
+ * Écran du scanner en direct utilisant CameraX et ML Kit :
+ * - Mode Code-barres : détection instantanée de codes EAN/UPC avec ML Kit Barcode Scanning.
+ * - Mode Tableau OCR : reconnaissance optique de caractères des tableaux nutritionnels avec ML Kit Text Recognition.
  */
 @Composable
 fun BarcodeScannerScreen(
@@ -108,12 +113,20 @@ fun BarcodeScannerScreen(
             var camera by remember { mutableStateOf<Camera?>(null) }
             val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
 
-            val analyzer = remember {
+            val barcodeAnalyzer = remember {
                 BarcodeAnalyzer { barcode ->
                     viewModel.onBarcodeScanned(barcode)
                     onBarcodeDetected(barcode)
                 }
             }
+
+            val ocrAnalyzer = remember {
+                NutritionLabelOcrAnalyzer { nutriments, rawText ->
+                    viewModel.onNutritionOcrDetected(nutriments, rawText)
+                }
+            }
+
+            var activeImageAnalysis by remember { mutableStateOf<ImageAnalysis?>(null) }
 
             AndroidView(
                 factory = { ctx ->
@@ -131,9 +144,10 @@ fun BarcodeScannerScreen(
                         val imageAnalysis = ImageAnalysis.Builder()
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
-                            .also {
-                                it.setAnalyzer(cameraExecutor, analyzer)
-                            }
+
+                        val initialAnalyzer = if (state.scanMode == ScanMode.BARCODE) barcodeAnalyzer else ocrAnalyzer
+                        imageAnalysis.setAnalyzer(cameraExecutor, initialAnalyzer)
+                        activeImageAnalysis = imageAnalysis
 
                         val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
 
@@ -155,6 +169,21 @@ fun BarcodeScannerScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
+            // Changement dynamique de l'analyseur en fonction du mode de scan sélectionné
+            LaunchedEffect(state.scanMode) {
+                activeImageAnalysis?.let { analysis ->
+                    if (state.scanMode == ScanMode.BARCODE) {
+                        barcodeAnalyzer.resumeScanning()
+                        ocrAnalyzer.pauseScanning()
+                        analysis.setAnalyzer(cameraExecutor, barcodeAnalyzer)
+                    } else {
+                        ocrAnalyzer.resumeScanning()
+                        barcodeAnalyzer.pauseScanning()
+                        analysis.setAnalyzer(cameraExecutor, ocrAnalyzer)
+                    }
+                }
+            }
+
             // Gestion de la lampe torche
             LaunchedEffect(state.isTorchEnabled) {
                 camera?.cameraControl?.enableTorch(state.isTorchEnabled)
@@ -166,9 +195,15 @@ fun BarcodeScannerScreen(
                 }
             }
 
-            // Viseur et animation laser
+            // Viseur et instruction contextuelle selon le mode
+            val instruction = if (state.scanMode == ScanMode.BARCODE) {
+                "Alignez le code-barres dans le cadre"
+            } else {
+                "Cadrez le tableau nutritionnel (pour 100g)"
+            }
+
             ScannerOverlay(
-                instructionText = "Alignez le code-barres dans le cadre",
+                instructionText = instruction,
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -195,7 +230,7 @@ fun BarcodeScannerScreen(
                 }
 
                 Text(
-                    text = "Scanner un aliment",
+                    text = if (state.scanMode == ScanMode.BARCODE) "Scan Code-barres" else "Scan Tableau OCR",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = Color.White
                 )
@@ -217,6 +252,68 @@ fun BarcodeScannerScreen(
                 }
             }
 
+            // Sélecteur de mode : Code-barres vs Tableau OCR (puces centrées sous la barre)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 100.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    onClick = { viewModel.setScanMode(ScanMode.BARCODE) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (state.scanMode == ScanMode.BARCODE) PrimaryGreen else Color.Transparent
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Code-barres",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = { viewModel.setScanMode(ScanMode.NUTRITION_OCR) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (state.scanMode == ScanMode.NUTRITION_OCR) PrimaryGreen else Color.Transparent
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Tableau OCR",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
             // Actions inférieures rapides (Photo plat IA & Recherche manuelle)
             Row(
                 modifier = Modifier
@@ -226,7 +323,6 @@ fun BarcodeScannerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Bouton Photo Plat IA
                 Surface(
                     onClick = onNavigateToMealScan,
                     shape = RoundedCornerShape(16.dp),
@@ -255,7 +351,6 @@ fun BarcodeScannerScreen(
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                // Bouton Recherche Manuelle
                 Surface(
                     onClick = onNavigateToSearch,
                     shape = RoundedCornerShape(16.dp),
@@ -282,8 +377,30 @@ fun BarcodeScannerScreen(
                     }
                 }
             }
+
+            // Boîte de dialogue résultat OCR lorsque des valeurs nutritionnelles sont détectées
+            state.ocrNutriments?.let { nutriments ->
+                NutritionOcrResultDialog(
+                    nutriments = nutriments,
+                    onDismiss = {
+                        viewModel.clearOcrResult()
+                        ocrAnalyzer.resumeScanning()
+                    },
+                    onSaveToDiary = { name, grams, mealType ->
+                        val today = LocalDate.now().toString()
+                        viewModel.addOcrProductToDiary(
+                            foodName = name,
+                            grams = grams,
+                            mealType = mealType,
+                            date = today
+                        ) {
+                            ocrAnalyzer.resumeScanning()
+                        }
+                    }
+                )
+            }
         } else {
-            // État permission non accordée
+            // État permission caméra non accordée
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -306,7 +423,7 @@ fun BarcodeScannerScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Pour scanner les codes-barres de vos aliments, NutriScan a besoin d'accéder à la caméra de votre appareil.",
+                    text = "Pour scanner les codes-barres et les étiquettes nutritionnelles de vos aliments, NutriScan a besoin d'accéder à la caméra de votre appareil.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
