@@ -1,0 +1,235 @@
+package com.example.nutriscan.ui.scan
+
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.nutriscan.common.Resource
+import com.example.nutriscan.domain.models.MealEntry
+import com.example.nutriscan.domain.models.MealType
+import com.example.nutriscan.domain.models.Product
+import com.example.nutriscan.domain.use_cases.AddMealEntryUseCase
+import com.example.nutriscan.domain.use_cases.AnalyzeMealPhotoUseCase
+import com.example.nutriscan.domain.use_cases.GetAlternativesUseCase
+import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
+import com.example.nutriscan.domain.use_cases.GetProductByBarcodeUseCase
+import com.example.nutriscan.domain.use_cases.SearchProductsUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import javax.inject.Inject
+
+/**
+ * ViewModel gérant l'état et la logique métier de l'ensemble du module de Scan,
+ * de recherche et d'analyse IA de repas.
+ * Respecte à la lettre l'architecture MVVM réactive du projet de référence Crypto.
+ */
+@HiltViewModel
+class ScanViewModel @Inject constructor(
+    private val getProductByBarcodeUseCase: GetProductByBarcodeUseCase,
+    private val searchProductsUseCase: SearchProductsUseCase,
+    private val getAlternativesUseCase: GetAlternativesUseCase,
+    private val analyzeMealPhotoUseCase: AnalyzeMealPhotoUseCase,
+    private val getNutritionGoalUseCase: GetNutritionGoalUseCase,
+    private val addMealEntryUseCase: AddMealEntryUseCase
+) : ViewModel() {
+
+    private val _state = mutableStateOf(ScanState())
+    val state: State<ScanState> = _state
+
+    private var userAllergies: List<String> = emptyList()
+
+    init {
+        observeUserPreferences()
+    }
+
+    private fun observeUserPreferences() {
+        getNutritionGoalUseCase().onEach { result ->
+            if (result is Resource.Success) {
+                userAllergies = result.data?.allergies ?: emptyList()
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
+     * Détection d'un code-barres par l'analyseur CameraX.
+     */
+    fun onBarcodeScanned(barcode: String) {
+        if (_state.value.scannedBarcode == barcode && _state.value.product != null) {
+            return
+        }
+        _state.value = _state.value.copy(scannedBarcode = barcode)
+        loadProduct(barcode)
+    }
+
+    /**
+     * Récupération d'un produit par son code-barres avec stratégie offline-first.
+     */
+    fun loadProduct(barcode: String) {
+        getProductByBarcodeUseCase(barcode).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(
+                        isLoading = result.data == null,
+                        product = result.data ?: _state.value.product,
+                        error = null
+                    )
+                }
+                is Resource.Success -> {
+                    val product = result.data
+                    val alerts = detectAllergens(product, userAllergies)
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        product = product,
+                        allergenAlerts = alerts,
+                        error = null
+                    )
+                    product?.let { loadAlternatives(it) }
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        error = result.message ?: "Produit introuvable"
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
+     * Recherche d'alternatives plus saines pour le produit courant.
+     */
+    fun loadAlternatives(product: Product) {
+        val category = product.categories.firstOrNull() ?: ""
+        val currentNutriScore = product.nutriScore.name
+        getAlternativesUseCase(category = category, currentNutriScore = currentNutriScore).onEach { result ->
+            if (result is Resource.Success) {
+                _state.value = _state.value.copy(
+                    alternatives = result.data ?: emptyList()
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
+     * Recherche textuelle manuelle de produits dans Open Food Facts.
+     */
+    fun searchProducts(query: String) {
+        _state.value = _state.value.copy(searchQuery = query)
+        if (query.isBlank()) {
+            _state.value = _state.value.copy(searchResults = emptyList(), isSearching = false)
+            return
+        }
+
+        searchProductsUseCase(query).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(isSearching = true)
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        isSearching = false,
+                        searchResults = result.data ?: emptyList(),
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isSearching = false,
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
+     * Analyse IA d'une photo de plat via l'API Gemini / FoodRecognition.
+     */
+    fun analyzeMealPhoto(imageBytes: ByteArray, imageUri: String? = null) {
+        _state.value = _state.value.copy(
+            isAnalyzingMeal = true,
+            mealImageUri = imageUri,
+            error = null
+        )
+
+        analyzeMealPhotoUseCase(imageBytes).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(isAnalyzingMeal = true)
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        isAnalyzingMeal = false,
+                        detectedFoods = result.data ?: emptyList(),
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isAnalyzingMeal = false,
+                        error = result.message ?: "Impossible d'analyser la photo du plat"
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
+     * Ajoute l'ensemble des aliments détectés au journal quotidien.
+     */
+    fun logDetectedMeal(mealType: MealType, date: String, onComplete: () -> Unit) {
+        val foods = _state.value.detectedFoods
+        if (foods.isEmpty()) return
+
+        foods.forEach { food ->
+            val entry = MealEntry(
+                foodName = food.name,
+                mealType = mealType,
+                grams = food.grams,
+                calories = food.calories,
+                proteins = food.proteins,
+                carbs = food.carbs,
+                fat = food.fat,
+                date = date,
+                imageUrl = _state.value.mealImageUri
+            )
+            addMealEntryUseCase(entry).launchIn(viewModelScope)
+        }
+        onComplete()
+    }
+
+    /**
+     * Bascule l'état de la lampe torche.
+     */
+    fun toggleTorch() {
+        _state.value = _state.value.copy(isTorchEnabled = !_state.value.isTorchEnabled)
+    }
+
+    /**
+     * Réinitialise l'état de scan pour un nouveau produit.
+     */
+    fun resetScanState() {
+        _state.value = _state.value.copy(
+            scannedBarcode = null,
+            product = null,
+            alternatives = emptyList(),
+            error = null
+        )
+    }
+
+    private fun detectAllergens(product: Product?, allergies: List<String>): List<String> {
+        if (product == null || allergies.isEmpty()) return emptyList()
+        val detected = mutableListOf<String>()
+        val allergensStr = product.allergens.joinToString(" ").lowercase()
+        val ingredientsStr = (product.ingredientsText ?: "").lowercase()
+
+        allergies.forEach { allergy ->
+            val cleanAllergy = allergy.trim().lowercase()
+            if (allergensStr.contains(cleanAllergy) || ingredientsStr.contains(cleanAllergy)) {
+                detected.add(allergy)
+            }
+        }
+        return detected
+    }
+}

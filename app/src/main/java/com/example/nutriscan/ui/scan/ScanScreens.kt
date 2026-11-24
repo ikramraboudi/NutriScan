@@ -11,22 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun BarcodeScannerScreen(
-    onBarcodeDetected: (String) -> Unit = {},
-    onNavigateToMealScan: () -> Unit = {},
-    onNavigateToSearch: () -> Unit = {},
-    onNavigateBack: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Scanner de code-barres (CameraX + ML Kit)", style = MaterialTheme.typography.titleLarge)
-    }
-}
-
-@Composable
 fun ProductResultScreen(
     barcode: String,
     onNavigateBack: () -> Unit = {},
