@@ -8,18 +8,18 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.nutriscan.ui.Screen
-import com.example.nutriscan.ui.diary.AddMealScreen
-import com.example.nutriscan.ui.diary.DiaryScreen
-import com.example.nutriscan.ui.home.HomeScreen
-import com.example.nutriscan.ui.profile.GoalEditScreen
-import com.example.nutriscan.ui.profile.ProfileScreen
-import com.example.nutriscan.ui.progress.HistoryScreen
-import com.example.nutriscan.ui.progress.StatisticsScreen
-import com.example.nutriscan.ui.scan.BarcodeScannerScreen
-import com.example.nutriscan.ui.scan.MealResultScreen
-import com.example.nutriscan.ui.scan.MealScanScreen
-import com.example.nutriscan.ui.scan.ProductResultScreen
-import com.example.nutriscan.ui.scan.SearchScreen
+import com.example.nutriscan.ui.diary.ui_elements.AddMealScreen
+import com.example.nutriscan.ui.diary.ui_elements.DiaryScreen
+import com.example.nutriscan.ui.diary.ui_elements.HomeScreen
+import com.example.nutriscan.ui.profile.ui_elements.GoalEditScreen
+import com.example.nutriscan.ui.profile.ui_elements.ProfileScreen
+import com.example.nutriscan.ui.progress.ui_elements.HistoryScreen
+import com.example.nutriscan.ui.progress.ui_elements.StatisticsScreen
+import com.example.nutriscan.ui.scan.ui_elements.BarcodeScannerScreen
+import com.example.nutriscan.ui.scan.ui_elements.MealResultScreen
+import com.example.nutriscan.ui.scan.ui_elements.MealScanScreen
+import com.example.nutriscan.ui.scan.ui_elements.ProductResultScreen
+import com.example.nutriscan.ui.scan.ui_elements.SearchScreen
 
 /**
  * Graphe de navigation centralisé de l'application NutriScan.

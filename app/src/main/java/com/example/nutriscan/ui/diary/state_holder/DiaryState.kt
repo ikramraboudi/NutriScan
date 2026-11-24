@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.diary
+package com.example.nutriscan.ui.diary.state_holder
 
 import com.example.nutriscan.domain.models.DailySummary
 import com.example.nutriscan.domain.models.Recommendation

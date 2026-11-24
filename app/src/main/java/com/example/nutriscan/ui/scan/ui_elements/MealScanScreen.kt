@@ -1,4 +1,6 @@
-package com.example.nutriscan.ui.scan
+package com.example.nutriscan.ui.scan.ui_elements
+
+import com.example.nutriscan.ui.scan.state_holder.ScanViewModel
 
 import android.Manifest
 import android.content.pm.PackageManager

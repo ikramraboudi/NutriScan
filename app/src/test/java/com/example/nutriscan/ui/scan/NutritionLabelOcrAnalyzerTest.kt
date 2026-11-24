@@ -1,5 +1,6 @@
 package com.example.nutriscan.ui.scan
 
+import com.example.nutriscan.ui.scan.ui_elements.NutritionLabelOcrAnalyzer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

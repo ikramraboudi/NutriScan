@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.progress
+package com.example.nutriscan.ui.progress.state_holder
 
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.WeeklyStats

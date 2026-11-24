@@ -1,4 +1,6 @@
-package com.example.nutriscan.ui.diary
+package com.example.nutriscan.ui.diary.ui_elements
+
+import com.example.nutriscan.ui.diary.state_holder.DiaryViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

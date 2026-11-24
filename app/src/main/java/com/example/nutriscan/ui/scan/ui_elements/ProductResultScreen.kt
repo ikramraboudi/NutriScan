@@ -1,4 +1,7 @@
-package com.example.nutriscan.ui.scan
+package com.example.nutriscan.ui.scan.ui_elements
+
+import com.example.nutriscan.ui.scan.state_holder.ScanState
+import com.example.nutriscan.ui.scan.state_holder.ScanViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

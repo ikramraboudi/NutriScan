@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.scan
+package com.example.nutriscan.ui.scan.ui_elements
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

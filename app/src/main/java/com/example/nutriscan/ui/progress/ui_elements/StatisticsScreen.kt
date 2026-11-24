@@ -1,4 +1,7 @@
-package com.example.nutriscan.ui.progress
+package com.example.nutriscan.ui.progress.ui_elements
+
+import com.example.nutriscan.ui.progress.state_holder.ProgressState
+import com.example.nutriscan.ui.progress.state_holder.ProgressViewModel
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState

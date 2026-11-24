@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.scan
+package com.example.nutriscan.ui.scan.ui_elements
 
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage

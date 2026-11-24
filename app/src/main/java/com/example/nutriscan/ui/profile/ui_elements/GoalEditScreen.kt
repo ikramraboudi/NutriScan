@@ -1,4 +1,7 @@
-package com.example.nutriscan.ui.profile
+package com.example.nutriscan.ui.profile.ui_elements
+
+import com.example.nutriscan.ui.profile.state_holder.ProfileState
+import com.example.nutriscan.ui.profile.state_holder.ProfileViewModel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

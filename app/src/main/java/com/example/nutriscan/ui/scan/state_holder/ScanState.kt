@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.scan
+package com.example.nutriscan.ui.scan.state_holder
 
 import com.example.nutriscan.domain.models.DetectedFood
 import com.example.nutriscan.domain.models.Nutriments

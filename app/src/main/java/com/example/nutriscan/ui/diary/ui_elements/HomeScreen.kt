@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.home
+package com.example.nutriscan.ui.diary.ui_elements
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,7 +46,7 @@ import com.example.nutriscan.ui.components.CalorieRing
 import com.example.nutriscan.ui.components.MacroBar
 import com.example.nutriscan.ui.components.MealCard
 import com.example.nutriscan.ui.components.StreakWeekRow
-import com.example.nutriscan.ui.diary.DiaryViewModel
+import com.example.nutriscan.ui.diary.state_holder.DiaryViewModel
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
 import com.example.nutriscan.ui.theme.MacroProtein

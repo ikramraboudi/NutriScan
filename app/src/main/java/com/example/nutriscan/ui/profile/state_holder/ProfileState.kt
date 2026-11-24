@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.profile
+package com.example.nutriscan.ui.profile.state_holder
 
 import com.example.nutriscan.domain.models.NutritionGoal
 

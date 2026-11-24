@@ -1,4 +1,4 @@
-package com.example.nutriscan.ui.profile
+package com.example.nutriscan.ui.profile.state_holder
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
