@@ -1,0 +1,209 @@
+package com.example.nutriscan.ui.profile
+
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.nutriscan.common.Resource
+import com.example.nutriscan.domain.models.NutritionGoal
+import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
+import com.example.nutriscan.domain.use_cases.SaveNutritionGoalUseCase
+import com.example.nutriscan.domain.use_cases.SuggestNutritionGoalUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import javax.inject.Inject
+
+/**
+ * ViewModel gérant le profil, le calcul scientifique des besoins caloriques (Mifflin-St Jeor),
+ * les objectifs de macronutriments et la gestion des allergies alimentaires.
+ */
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
+    private val getNutritionGoalUseCase: GetNutritionGoalUseCase,
+    private val saveNutritionGoalUseCase: SaveNutritionGoalUseCase,
+    private val suggestNutritionGoalUseCase: SuggestNutritionGoalUseCase
+) : ViewModel() {
+
+    private val _state = mutableStateOf(ProfileState())
+    val state: State<ProfileState> = _state
+
+    init {
+        loadGoal()
+    }
+
+    fun loadGoal() {
+        getNutritionGoalUseCase().onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(isLoading = true)
+                }
+                is Resource.Success -> {
+                    val goal = result.data ?: NutritionGoal()
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        goal = goal,
+                        weightKg = goal.weightKg.toInt().toString(),
+                        heightCm = goal.heightCm.toInt().toString(),
+                        age = goal.age.toString(),
+                        gender = goal.gender,
+                        activityLevel = goal.activityLevel,
+                        goalType = goal.goalType,
+                        dailyCalories = goal.dailyCalories.toString(),
+                        dailyProteins = goal.dailyProteinsGrams.toString(),
+                        dailyCarbs = goal.dailyCarbsGrams.toString(),
+                        dailyFat = goal.dailyFatGrams.toString(),
+                        allergies = goal.allergies,
+                        notificationsEnabled = goal.notificationsEnabled,
+                        darkModeEnabled = goal.darkModeEnabled,
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun updateWeight(weight: String) {
+        _state.value = _state.value.copy(weightKg = weight)
+    }
+
+    fun updateHeight(height: String) {
+        _state.value = _state.value.copy(heightCm = height)
+    }
+
+    fun updateAge(age: String) {
+        _state.value = _state.value.copy(age = age)
+    }
+
+    fun updateGender(gender: String) {
+        _state.value = _state.value.copy(gender = gender)
+    }
+
+    fun updateActivityLevel(level: String) {
+        _state.value = _state.value.copy(activityLevel = level)
+    }
+
+    fun updateGoalType(type: String) {
+        _state.value = _state.value.copy(goalType = type)
+    }
+
+    fun updateCalories(calories: String) {
+        _state.value = _state.value.copy(dailyCalories = calories)
+    }
+
+    fun updateProteins(proteins: String) {
+        _state.value = _state.value.copy(dailyProteins = proteins)
+    }
+
+    fun updateCarbs(carbs: String) {
+        _state.value = _state.value.copy(dailyCarbs = carbs)
+    }
+
+    fun updateFat(fat: String) {
+        _state.value = _state.value.copy(dailyFat = fat)
+    }
+
+    fun toggleAllergy(allergy: String) {
+        val current = _state.value.allergies.toMutableList()
+        if (current.contains(allergy)) {
+            current.remove(allergy)
+        } else {
+            current.add(allergy)
+        }
+        _state.value = _state.value.copy(allergies = current)
+    }
+
+    fun toggleNotifications(enabled: Boolean) {
+        _state.value = _state.value.copy(notificationsEnabled = enabled)
+    }
+
+    fun toggleDarkMode(enabled: Boolean) {
+        _state.value = _state.value.copy(darkModeEnabled = enabled)
+    }
+
+    /**
+     * Calcule automatiquement la dépense énergétique journalière (TDEE) et la répartition
+     * des macros selon la formule de Mifflin-St Jeor.
+     */
+    fun calculateWithMifflinStJeor() {
+        val weight = _state.value.weightKg.toDoubleOrNull() ?: 70.0
+        val height = _state.value.heightCm.toDoubleOrNull() ?: 175.0
+        val age = _state.value.age.toIntOrNull() ?: 25
+
+        val suggestion = suggestNutritionGoalUseCase(
+            weightKg = weight,
+            heightCm = height,
+            age = age,
+            gender = _state.value.gender,
+            activityLevel = _state.value.activityLevel,
+            goalType = _state.value.goalType,
+            allergies = _state.value.allergies
+        )
+
+        _state.value = _state.value.copy(
+            dailyCalories = suggestion.dailyCalories.toString(),
+            dailyProteins = suggestion.dailyProteinsGrams.toString(),
+            dailyCarbs = suggestion.dailyCarbsGrams.toString(),
+            dailyFat = suggestion.dailyFatGrams.toString()
+        )
+    }
+
+    /**
+     * Sauvegarde les objectifs et préférences dans la base locale Room.
+     */
+    fun saveGoal(onComplete: () -> Unit) {
+        val weight = _state.value.weightKg.toDoubleOrNull() ?: 70.0
+        val height = _state.value.heightCm.toDoubleOrNull() ?: 175.0
+        val age = _state.value.age.toIntOrNull() ?: 25
+        val calories = _state.value.dailyCalories.toIntOrNull() ?: 2000
+        val proteins = _state.value.dailyProteins.toIntOrNull() ?: 130
+        val carbs = _state.value.dailyCarbs.toIntOrNull() ?: 220
+        val fat = _state.value.dailyFat.toIntOrNull() ?: 65
+
+        val goalToSave = NutritionGoal(
+            id = 1,
+            dailyCalories = calories,
+            dailyProteinsGrams = proteins,
+            dailyCarbsGrams = carbs,
+            dailyFatGrams = fat,
+            allergies = _state.value.allergies,
+            weightKg = weight,
+            heightCm = height,
+            age = age,
+            gender = _state.value.gender,
+            activityLevel = _state.value.activityLevel,
+            goalType = _state.value.goalType,
+            notificationsEnabled = _state.value.notificationsEnabled,
+            darkModeEnabled = _state.value.darkModeEnabled
+        )
+
+        saveNutritionGoalUseCase(goalToSave).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(isLoading = true)
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        goal = goalToSave,
+                        isSaved = true,
+                        error = null
+                    )
+                    onComplete()
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+}
