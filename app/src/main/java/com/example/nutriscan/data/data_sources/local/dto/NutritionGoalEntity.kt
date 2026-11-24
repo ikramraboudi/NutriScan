@@ -1,0 +1,65 @@
+package com.example.nutriscan.data.data_sources.local.dto
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.example.nutriscan.data.repositories.models.NutritionGoalData
+
+/**
+ * Entité Room stockant le profil utilisateur, ses objectifs et ses allergies.
+ */
+@Entity(tableName = "nutrition_goals")
+data class NutritionGoalEntity(
+    @PrimaryKey
+    val id: Int = 1, // Profil unique utilisateur
+    val dailyCalories: Int = 2000,
+    val dailyProteinsGrams: Int = 130,
+    val dailyCarbsGrams: Int = 220,
+    val dailyFatGrams: Int = 65,
+    val allergies: List<String> = emptyList(),
+    val weightKg: Double = 70.0,
+    val heightCm: Double = 175.0,
+    val age: Int = 25,
+    val gender: String = "MALE",
+    val activityLevel: String = "MODERATE",
+    val goalType: String = "MAINTAIN",
+    val notificationsEnabled: Boolean = true,
+    val darkModeEnabled: Boolean = false
+)
+
+fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
+    return NutritionGoalData(
+        id = id,
+        dailyCalories = dailyCalories,
+        dailyProteinsGrams = dailyProteinsGrams,
+        dailyCarbsGrams = dailyCarbsGrams,
+        dailyFatGrams = dailyFatGrams,
+        allergies = allergies,
+        weightKg = weightKg,
+        heightCm = heightCm,
+        age = age,
+        gender = gender,
+        activityLevel = activityLevel,
+        goalType = goalType,
+        notificationsEnabled = notificationsEnabled,
+        darkModeEnabled = darkModeEnabled
+    )
+}
+
+fun NutritionGoalData.toNutritionGoalEntity(): NutritionGoalEntity {
+    return NutritionGoalEntity(
+        id = id,
+        dailyCalories = dailyCalories,
+        dailyProteinsGrams = dailyProteinsGrams,
+        dailyCarbsGrams = dailyCarbsGrams,
+        dailyFatGrams = dailyFatGrams,
+        allergies = allergies,
+        weightKg = weightKg,
+        heightCm = heightCm,
+        age = age,
+        gender = gender,
+        activityLevel = activityLevel,
+        goalType = goalType,
+        notificationsEnabled = notificationsEnabled,
+        darkModeEnabled = darkModeEnabled
+    )
+}

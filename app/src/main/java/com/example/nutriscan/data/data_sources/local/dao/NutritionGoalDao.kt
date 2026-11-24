@@ -1,0 +1,24 @@
+package com.example.nutriscan.data.data_sources.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.example.nutriscan.data.data_sources.local.dto.NutritionGoalEntity
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Data Access Object (DAO) pour les objectifs nutritionnels et le profil utilisateur.
+ */
+@Dao
+interface NutritionGoalDao {
+
+    @Query("SELECT * FROM nutrition_goals WHERE id = 1 LIMIT 1")
+    fun observeGoal(): Flow<NutritionGoalEntity?>
+
+    @Query("SELECT * FROM nutrition_goals WHERE id = 1 LIMIT 1")
+    suspend fun getGoal(): NutritionGoalEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveGoal(goal: NutritionGoalEntity)
+}
