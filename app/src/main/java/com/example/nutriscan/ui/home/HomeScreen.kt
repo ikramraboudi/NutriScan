@@ -1,26 +1,361 @@
 package com.example.nutriscan.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.nutriscan.ui.components.AlertBanner
+import com.example.nutriscan.ui.components.AlertType
+import com.example.nutriscan.ui.components.CalorieRing
+import com.example.nutriscan.ui.components.MacroBar
+import com.example.nutriscan.ui.components.MealCard
+import com.example.nutriscan.ui.components.StreakWeekRow
+import com.example.nutriscan.ui.diary.DiaryViewModel
+import com.example.nutriscan.ui.theme.MacroCarbs
+import com.example.nutriscan.ui.theme.MacroFat
+import com.example.nutriscan.ui.theme.MacroProtein
+import com.example.nutriscan.ui.theme.PrimaryDarkGreen
+import com.example.nutriscan.ui.theme.PrimaryGreen
+import com.example.nutriscan.ui.theme.PrimaryLightContainer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
+/**
+ * Écran d'accueil principal (Dashboard) affichant la synthèse calorique, les macros du jour,
+ * le suivi de série (streak), les recommandations personnalisées et l'accès rapide au scanner.
+ */
 @Composable
 fun HomeScreen(
-    onNavigateToScan: () -> Unit = {},
-    onNavigateToSearch: () -> Unit = {},
-    onNavigateToDiary: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onNavigateToScan: () -> Unit,
+    onNavigateToSearch: () -> Unit,
+    onNavigateToDiary: () -> Unit,
+    modifier: Modifier = Modifier,
+    onNavigateToMealScan: () -> Unit = {},
+    viewModel: DiaryViewModel = hiltViewModel()
 ) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        contentAlignment = Alignment.Center
+    val state = viewModel.state.value
+    val summary = state.dailySummary
+    val scrollState = rememberScrollState()
+
+    val formattedDate = remember {
+        val sdf = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
+        sdf.format(Date()).replaceFirstChar { it.uppercase() }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(scrollState)
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text("Tableau de bord Accueil (NutriScan)", style = MaterialTheme.typography.titleLarge)
+        // En-tête : Salutations et date
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "Bonjour ! 👋",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = formattedDate,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            IconButton(
+                onClick = onNavigateToSearch,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Rechercher",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        // Bannière d'action rapide Scan & Photo IA
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = PrimaryDarkGreen),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp)
+            ) {
+                Text(
+                    text = "Ajoutez votre repas",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White
+                )
+                Text(
+                    text = "Scannez un code-barres ou prenez une photo de votre plat",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Bouton Scanner Code-barres
+                    Surface(
+                        onClick = onNavigateToScan,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = null,
+                                tint = PrimaryGreen,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Code-barres",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = PrimaryDarkGreen
+                            )
+                        }
+                    }
+
+                    // Bouton Photo Plat IA
+                    Surface(
+                        onClick = onNavigateToMealScan,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.2f),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Photo IA",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Suivi de série de jours (Streak)
+        StreakWeekRow(
+            streakDays = state.streakDays,
+            days = state.weeklyDays
+        )
+
+        // Tableau de bord calorique et macronutriments
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text(
+                    text = "Bilan de la journée",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // Anneau calorique
+                    CalorieRing(
+                        consumedCalories = summary?.totalCalories ?: 0.0,
+                        goalCalories = summary?.goalCalories ?: 2000,
+                        size = 150.dp,
+                        strokeWidth = 12.dp
+                    )
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    // Ratios des macros
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        MacroBar(
+                            name = "Protéines",
+                            currentGrams = summary?.totalProteins ?: 0.0,
+                            goalGrams = summary?.goalProteins ?: 130,
+                            color = MacroProtein
+                        )
+                        MacroBar(
+                            name = "Glucides",
+                            currentGrams = summary?.totalCarbs ?: 0.0,
+                            goalGrams = summary?.goalCarbs ?: 220,
+                            color = MacroCarbs
+                        )
+                        MacroBar(
+                            name = "Lipides",
+                            currentGrams = summary?.totalFat ?: 0.0,
+                            goalGrams = summary?.goalFat ?: 65,
+                            color = MacroFat
+                        )
+                    }
+                }
+            }
+        }
+
+        // Recommandations intelligentes
+        if (state.recommendations.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Conseils du jour",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                state.recommendations.forEach { rec ->
+                    AlertBanner(
+                        title = rec.title,
+                        message = rec.description,
+                        type = if (rec.isPositive) AlertType.SUCCESS else AlertType.WARNING
+                    )
+                }
+            }
+        }
+
+        // Derniers repas de la journée
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Repas d'aujourd'hui",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                TextButton(onClick = onNavigateToDiary) {
+                    Text(
+                        text = "Voir le journal",
+                        color = PrimaryGreen,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            val entries = summary?.entries ?: emptyList()
+            if (entries.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(PrimaryLightContainer)
+                        .padding(20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Default.Fastfood,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Aucun aliment consigné aujourd'hui",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = PrimaryDarkGreen
+                        )
+                        Text(
+                            text = "Scannez un code-barres ou prenez une photo pour démarrer !",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PrimaryDarkGreen.copy(alpha = 0.8f)
+                        )
+                    }
+                }
+            } else {
+                entries.take(3).forEach { meal ->
+                    MealCard(
+                        meal = meal,
+                        onDelete = { viewModel.deleteMeal(meal.id) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
     }
 }

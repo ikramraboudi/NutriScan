@@ -37,6 +37,7 @@ fun NutriScanNavHost(
         composable(Screen.Home.route) {
             HomeScreen(
                 onNavigateToScan = { navController.navigate(Screen.Scanner.route) },
+                onNavigateToMealScan = { navController.navigate(Screen.MealScan.route) },
                 onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                 onNavigateToDiary = { navController.navigate(Screen.Diary.route) }
             )
