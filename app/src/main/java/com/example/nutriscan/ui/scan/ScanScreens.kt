@@ -11,34 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun MealScanScreen(
-    onPhotoCaptured: () -> Unit = {},
-    onNavigateBack: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Reconnaissance IA de plat (Photo)", style = MaterialTheme.typography.titleLarge)
-    }
-}
-
-@Composable
-fun MealResultScreen(
-    onNavigateToDiary: () -> Unit = {},
-    onNavigateBack: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Aliments reconnus par IA", style = MaterialTheme.typography.titleLarge)
-    }
-}
-
-@Composable
 fun SearchScreen(
     onNavigateToProduct: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {},

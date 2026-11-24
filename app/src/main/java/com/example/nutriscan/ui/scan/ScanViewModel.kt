@@ -176,6 +176,27 @@ class ScanViewModel @Inject constructor(
     }
 
     /**
+     * Ajuste la portion en grammes d'un aliment détecté et recalcule ses macronutriments proportionnellement.
+     */
+    fun updateDetectedFoodGrams(index: Int, newGrams: Double) {
+        val currentFoods = _state.value.detectedFoods.toMutableList()
+        if (index in currentFoods.indices) {
+            val old = currentFoods[index]
+            val safeGrams = newGrams.coerceAtLeast(1.0)
+            val ratio = if (old.grams > 0) safeGrams / old.grams else 1.0
+            val updated = old.copy(
+                grams = safeGrams,
+                calories = old.calories * ratio,
+                proteins = old.proteins * ratio,
+                carbs = old.carbs * ratio,
+                fat = old.fat * ratio
+            )
+            currentFoods[index] = updated
+            _state.value = _state.value.copy(detectedFoods = currentFoods)
+        }
+    }
+
+    /**
      * Ajoute l'ensemble des aliments détectés au journal quotidien.
      */
     fun logDetectedMeal(mealType: MealType, date: String, onComplete: () -> Unit) {
