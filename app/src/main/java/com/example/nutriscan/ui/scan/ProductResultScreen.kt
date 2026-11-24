@@ -181,6 +181,7 @@ fun ProductResultScreen(
                         product = product,
                         allergenAlerts = state.allergenAlerts,
                         alternatives = state.alternatives,
+                        isCachedOffline = state.error != null,
                         onAlternativeClick = onNavigateToAlternative
                     )
                 }
@@ -217,6 +218,7 @@ private fun ProductDetailContent(
     product: Product,
     allergenAlerts: List<String>,
     alternatives: List<Product>,
+    isCachedOffline: Boolean = false,
     onAlternativeClick: (String) -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -228,6 +230,14 @@ private fun ProductDetailContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Alerte mode hors ligne si produit servi du cache
+        if (isCachedOffline) {
+            AlertBanner(
+                title = "Données hors ligne",
+                message = "Fiche produit affichée depuis le cache local (connexion internet indisponible).",
+                type = AlertType.WARNING
+            )
+        }
         // En-tête : Image et nom du produit
         Row(
             modifier = Modifier.fillMaxWidth(),
