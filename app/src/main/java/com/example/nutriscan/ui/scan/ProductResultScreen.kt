@@ -1,0 +1,595 @@
+package com.example.nutriscan.ui.scan
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.example.nutriscan.domain.models.MealType
+import com.example.nutriscan.domain.models.Product
+import com.example.nutriscan.ui.components.AlertBanner
+import com.example.nutriscan.ui.components.AlertType
+import com.example.nutriscan.ui.components.ErrorView
+import com.example.nutriscan.ui.components.FullNutriScoreBanner
+import com.example.nutriscan.ui.components.HealthScoreGauge
+import com.example.nutriscan.ui.components.LoadingView
+import com.example.nutriscan.ui.components.ProductCard
+import com.example.nutriscan.ui.theme.AlertRed
+import com.example.nutriscan.ui.theme.PrimaryGreen
+import com.example.nutriscan.ui.theme.WarningAmber
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Écran complet de détail d'un produit alimentaire scanné ou recherché.
+ * Affiche le score santé (Health Score), les points forts/faibles, le Nutri-Score officiel,
+ * le groupe NOVA, les alertes d'allergènes et les alternatives plus saines.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProductResultScreen(
+    barcode: String,
+    onNavigateBack: () -> Unit,
+    onNavigateToAlternative: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ScanViewModel = hiltViewModel()
+) {
+    val state = viewModel.state.value
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    var showAddToDiaryDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(barcode) {
+        if (state.product?.barcode != barcode) {
+            viewModel.loadProduct(barcode)
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Fiche produit",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Retour"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        },
+        bottomBar = {
+            if (state.product != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shadowElevation = 8.dp,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Box(modifier = Modifier.padding(16.dp)) {
+                        Button(
+                            onClick = { showAddToDiaryDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                        ) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Ajouter à mon journal",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                state.isLoading -> {
+                    LoadingView(message = "Analyse nutritionnelle du produit...")
+                }
+                state.error != null && state.product == null -> {
+                    ErrorView(
+                        message = state.error,
+                        onRetry = { viewModel.loadProduct(barcode) }
+                    )
+                }
+                state.product != null -> {
+                    val product = state.product
+                    ProductDetailContent(
+                        product = product,
+                        allergenAlerts = state.allergenAlerts,
+                        alternatives = state.alternatives,
+                        onAlternativeClick = onNavigateToAlternative
+                    )
+                }
+            }
+        }
+
+        // Dialogue d'ajout au journal
+        if (showAddToDiaryDialog && state.product != null) {
+            AddToDiaryDialog(
+                product = state.product,
+                onDismiss = { showAddToDiaryDialog = false },
+                onConfirm = { grams, mealType ->
+                    val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                    viewModel.addProductToDiary(
+                        product = state.product,
+                        grams = grams,
+                        mealType = mealType,
+                        date = today,
+                        onComplete = {
+                            showAddToDiaryDialog = false
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Produit ajouté à votre journal !")
+                            }
+                        }
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProductDetailContent(
+    product: Product,
+    allergenAlerts: List<String>,
+    alternatives: List<Product>,
+    onAlternativeClick: (String) -> Unit
+) {
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // En-tête : Image et nom du produit
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!product.imageUrl.isNullOrBlank() || !product.thumbnailSmallUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = product.imageUrl ?: product.thumbnailSmallUrl,
+                        contentDescription = product.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(96.dp)
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Fastfood,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (!product.brands.isNullOrBlank()) {
+                    Text(
+                        text = product.brands,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (!product.quantity.isNullOrBlank()) {
+                    Text(
+                        text = "Quantité : ${product.quantity}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        }
+
+        // Bannière d'alerte allergènes
+        if (allergenAlerts.isNotEmpty()) {
+            AlertBanner(
+                title = "Alerte Allergènes",
+                message = "Contient des ingrédients non compatibles avec votre profil : ${allergenAlerts.joinToString(", ")}",
+                type = AlertType.ALLERGEN
+            )
+        }
+
+        // Jauge et analyse du Score Santé NutriScan
+        product.healthScore?.let { health ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Score Santé NutriScan",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        HealthScoreGauge(
+                            score = health.score,
+                            label = health.label,
+                            size = 120.dp
+                        )
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            // Points positifs
+                            health.positivePoints.take(2).forEach { point ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = PrimaryGreen,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = point,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            // Points négatifs
+                            health.negativePoints.take(2).forEach { point ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Warning,
+                                        contentDescription = null,
+                                        tint = WarningAmber,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = point,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bannières Nutri-Score & NOVA
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Classifications officielles",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FullNutriScoreBanner(nutriScore = product.nutriScore)
+
+                    product.novaGroup?.let { nova ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFE2E8F0))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "Groupe NOVA $nova",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFF1E293B)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Tableau des valeurs nutritionnelles (pour 100g)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Valeurs nutritionnelles (pour 100g)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                val nutriments = product.nutriments
+                NutrientRow("Énergie / Calories", "${nutriments.calories.toInt()} kcal", bold = true)
+                NutrientRow("Protéines", "${nutriments.proteins} g")
+                NutrientRow("Glucides", "${nutriments.carbs} g")
+                NutrientRow("  dont sucres", "${nutriments.sugars} g", indent = true)
+                NutrientRow("Matières grasses / Lipides", "${nutriments.fat} g")
+                NutrientRow("  dont acides gras saturés", "${nutriments.saturatedFat} g", indent = true)
+                NutrientRow("Fibres alimentaires", "${nutriments.fiber} g")
+                NutrientRow("Sel", "${nutriments.salt} g")
+            }
+        }
+
+        // Ingrédients
+        if (!product.ingredientsText.isNullOrBlank()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Ingrédients",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = product.ingredientsText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Alternatives plus saines
+        if (alternatives.isNotEmpty()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Alternatives plus saines",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(alternatives) { alt ->
+                        ProductCard(
+                            product = alt,
+                            onClick = { onAlternativeClick(alt.barcode) },
+                            modifier = Modifier.width(260.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
+    }
+}
+
+@Composable
+private fun NutrientRow(name: String, value: String, bold: Boolean = false, indent: Boolean = false) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = name,
+                style = if (bold) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                else MaterialTheme.typography.bodyMedium,
+                color = if (indent) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = value,
+                style = if (bold) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                else MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+    }
+}
+
+@Composable
+private fun AddToDiaryDialog(
+    product: Product,
+    onDismiss: () -> Unit,
+    onConfirm: (grams: Double, mealType: MealType) -> Unit
+) {
+    var gramsText by remember { mutableStateOf("100") }
+    var selectedMealType by remember { mutableStateOf(MealType.LUNCH) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Consigner dans le journal",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                )
+
+                // Sélecteur de repas
+                Text(
+                    text = "Type de repas :",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        MealType.BREAKFAST to "Matin",
+                        MealType.LUNCH to "Midi",
+                        MealType.DINNER to "Soir",
+                        MealType.SNACK to "Collation"
+                    ).forEach { (type, label) ->
+                        FilterChip(
+                            selected = selectedMealType == type,
+                            onClick = { selectedMealType = type },
+                            label = { Text(label, fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
+                                selectedLabelColor = PrimaryGreen
+                            )
+                        )
+                    }
+                }
+
+                // Saisie des grammes
+                OutlinedTextField(
+                    value = gramsText,
+                    onValueChange = { gramsText = it.filter { ch -> ch.isDigit() } },
+                    label = { Text("Portion consommée (g)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                val grams = gramsText.toDoubleOrNull() ?: 0.0
+                val ratio = grams / 100.0
+                Text(
+                    text = "Soit environ ${(product.nutriments.calories * ratio).toInt()} kcal",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PrimaryGreen
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val grams = gramsText.toDoubleOrNull() ?: 100.0
+                    onConfirm(grams, selectedMealType)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+            ) {
+                Text("Ajouter")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Annuler")
+            }
+        }
+    )
+}

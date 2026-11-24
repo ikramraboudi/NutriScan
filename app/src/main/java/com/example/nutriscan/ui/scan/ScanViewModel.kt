@@ -200,6 +200,35 @@ class ScanViewModel @Inject constructor(
     }
 
     /**
+     * Ajoute un produit scanné ou recherché au journal quotidien avec portion personnalisée.
+     */
+    fun addProductToDiary(
+        product: Product,
+        grams: Double,
+        mealType: MealType,
+        date: String,
+        onComplete: () -> Unit
+    ) {
+        val ratio = (grams / 100.0).coerceAtLeast(0.01)
+        val entry = MealEntry(
+            foodName = product.name,
+            mealType = mealType,
+            grams = grams,
+            calories = product.nutriments.calories * ratio,
+            proteins = product.nutriments.proteins * ratio,
+            carbs = product.nutriments.carbs * ratio,
+            fat = product.nutriments.fat * ratio,
+            date = date,
+            imageUrl = product.imageUrl ?: product.thumbnailSmallUrl
+        )
+        addMealEntryUseCase(entry).onEach { result ->
+            if (result is Resource.Success) {
+                onComplete()
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
      * Bascule l'état de la lampe torche.
      */
     fun toggleTorch() {

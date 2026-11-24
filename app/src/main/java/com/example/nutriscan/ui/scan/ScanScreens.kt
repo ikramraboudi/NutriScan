@@ -11,21 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ProductResultScreen(
-    barcode: String,
-    onNavigateBack: () -> Unit = {},
-    onNavigateToAlternative: (String) -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Fiche produit ($barcode)", style = MaterialTheme.typography.titleLarge)
-    }
-}
-
-@Composable
 fun MealScanScreen(
     onPhotoCaptured: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
