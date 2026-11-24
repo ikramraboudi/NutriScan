@@ -1,0 +1,37 @@
+package com.example.nutriscan.ui
+
+/**
+ * Définition scellée des routes de navigation pour l'ensemble de l'application NutriScan.
+ * Suit le pattern de Clean Architecture utilisé dans l'application de référence Crypto.
+ */
+sealed class Screen(val route: String) {
+
+    // Écrans principaux avec barre de navigation inférieure
+    object Home : Screen("home_screen")
+    object Diary : Screen("diary_screen")
+    object Progress : Screen("progress_screen")
+    object Profile : Screen("profile_screen")
+
+    // Écrans de scan et recherche
+    object Scanner : Screen("scanner_screen")
+    object MealScan : Screen("meal_scan_screen")
+    object Search : Screen("search_screen")
+
+    // Écrans de résultats
+    object ProductResult : Screen("product_result_screen/{barcode}") {
+        fun createRoute(barcode: String): String = "product_result_screen/$barcode"
+    }
+    object MealResult : Screen("meal_result_screen")
+
+    // Écrans de gestion et édition
+    object AddMeal : Screen("add_meal_screen?mealType={mealType}&date={date}") {
+        fun createRoute(mealType: String? = null, date: String? = null): String {
+            val params = mutableListOf<String>()
+            if (!mealType.isNullOrBlank()) params.add("mealType=$mealType")
+            if (!date.isNullOrBlank()) params.add("date=$date")
+            return if (params.isEmpty()) "add_meal_screen" else "add_meal_screen?${params.joinToString("&")}"
+        }
+    }
+    object History : Screen("history_screen")
+    object GoalEdit : Screen("goal_edit_screen")
+}
