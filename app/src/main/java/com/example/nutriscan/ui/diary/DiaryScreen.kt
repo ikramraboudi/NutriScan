@@ -1,39 +1,391 @@
 package com.example.nutriscan.ui.diary
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.nutriscan.domain.models.MealEntry
+import com.example.nutriscan.domain.models.MealType
+import com.example.nutriscan.ui.components.MealCard
+import com.example.nutriscan.ui.theme.MacroCarbs
+import com.example.nutriscan.ui.theme.MacroFat
+import com.example.nutriscan.ui.theme.MacroProtein
+import com.example.nutriscan.ui.theme.PrimaryDarkGreen
+import com.example.nutriscan.ui.theme.PrimaryGreen
+import com.example.nutriscan.ui.theme.PrimaryLightContainer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
 
+/**
+ * Écran du journal alimentaire quotidien avec sélecteur de date,
+ * répartition par repas (Petit-déjeuner, Déjeuner, Dîner, Collation) et suivi macro.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiaryScreen(
-    onNavigateToAddMeal: (mealType: String, date: String) -> Unit = { _, _ -> },
-    modifier: Modifier = Modifier
+    onNavigateToAddMeal: (mealType: String, date: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DiaryViewModel = hiltViewModel()
 ) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Journal alimentaire quotidien", style = MaterialTheme.typography.titleLarge)
+    val state = viewModel.state.value
+    val summary = state.dailySummary
+
+    val todayStr = remember {
+        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+    }
+    val isToday = state.selectedDate == todayStr
+
+    val formattedDisplayDate = remember(state.selectedDate) {
+        try {
+            val sdfInput = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val sdfOutput = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
+            val parsed = sdfInput.parse(state.selectedDate)
+            if (isToday) "Aujourd'hui" else parsed?.let { sdfOutput.format(it).replaceFirstChar { ch -> ch.uppercase() } } ?: state.selectedDate
+        } catch (e: Exception) {
+            state.selectedDate
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Journal alimentaire",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                },
+                actions = {
+                    if (!isToday) {
+                        TextButton(onClick = { viewModel.goToToday() }) {
+                            Text("Aujourd'hui", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { onNavigateToAddMeal(MealType.LUNCH.name, state.selectedDate) },
+                containerColor = PrimaryGreen,
+                contentColor = Color.White,
+                shape = CircleShape
+            ) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = "Ajouter un repas")
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Sélecteur de date horizontal
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp, horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { viewModel.changeDateBy(-1) }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Jour précédent"
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = formattedDisplayDate,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = state.selectedDate,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        IconButton(onClick = { viewModel.changeDateBy(1) }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Jour suivant"
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Synthèse rapide des calories et macros
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = PrimaryDarkGreen),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Calories du jour",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White.copy(alpha = 0.8f)
+                                )
+                                Text(
+                                    text = "${summary?.totalCalories?.roundToInt() ?: 0} / ${summary?.goalCalories ?: 2000} kcal",
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White
+                                )
+                            }
+                            Text(
+                                text = "Reste : ${(summary?.remainingCalories ?: 2000.0).roundToInt()} kcal",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White.copy(alpha = 0.9f)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            DiaryMacroText("Protéines", "${summary?.totalProteins?.roundToInt() ?: 0}g / ${summary?.goalProteins ?: 130}g", MacroProtein)
+                            DiaryMacroText("Glucides", "${summary?.totalCarbs?.roundToInt() ?: 0}g / ${summary?.goalCarbs ?: 220}g", MacroCarbs)
+                            DiaryMacroText("Lipides", "${summary?.totalFat?.roundToInt() ?: 0}g / ${summary?.goalFat ?: 65}g", MacroFat)
+                        }
+                    }
+                }
+            }
+
+            // 4 Sections de Repas
+            val allEntries = summary?.entries ?: emptyList()
+
+            item {
+                MealSection(
+                    mealType = MealType.BREAKFAST,
+                    title = "Petit-déjeuner",
+                    icon = Icons.Default.WbSunny,
+                    entries = allEntries.filter { it.mealType == MealType.BREAKFAST },
+                    onAddClick = { onNavigateToAddMeal(MealType.BREAKFAST.name, state.selectedDate) },
+                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                )
+            }
+
+            item {
+                MealSection(
+                    mealType = MealType.LUNCH,
+                    title = "Déjeuner",
+                    icon = Icons.Default.Restaurant,
+                    entries = allEntries.filter { it.mealType == MealType.LUNCH },
+                    onAddClick = { onNavigateToAddMeal(MealType.LUNCH.name, state.selectedDate) },
+                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                )
+            }
+
+            item {
+                MealSection(
+                    mealType = MealType.DINNER,
+                    title = "Dîner",
+                    icon = Icons.Default.DarkMode,
+                    entries = allEntries.filter { it.mealType == MealType.DINNER },
+                    onAddClick = { onNavigateToAddMeal(MealType.DINNER.name, state.selectedDate) },
+                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                )
+            }
+
+            item {
+                MealSection(
+                    mealType = MealType.SNACK,
+                    title = "Collations & En-cas",
+                    icon = Icons.Default.Fastfood,
+                    entries = allEntries.filter { it.mealType == MealType.SNACK },
+                    onAddClick = { onNavigateToAddMeal(MealType.SNACK.name, state.selectedDate) },
+                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(70.dp))
+            }
+        }
     }
 }
 
 @Composable
-fun AddMealScreen(
-    mealType: String? = null,
-    date: String? = null,
-    onNavigateBack: () -> Unit = {},
-    modifier: Modifier = Modifier
+private fun MealSection(
+    mealType: MealType,
+    title: String,
+    icon: ImageVector,
+    entries: List<MealEntry>,
+    onAddClick: () -> Unit,
+    onDeleteMeal: (Long) -> Unit
 ) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        contentAlignment = Alignment.Center
+    val totalCalories = entries.sumOf { it.calories }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Ajout d'un repas ($mealType)", style = MaterialTheme.typography.titleLarge)
+        // En-tête de section
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryLightContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = PrimaryDarkGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "${totalCalories.roundToInt()} kcal",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onAddClick,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Ajouter à $title",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        // Liste des repas ou encart vide
+        if (entries.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable(onClick = onAddClick)
+                    .padding(14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "+ Ajouter un aliment",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = PrimaryGreen
+                )
+            }
+        } else {
+            entries.forEach { meal ->
+                MealCard(
+                    meal = meal,
+                    onDelete = { onDeleteMeal(meal.id) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiaryMacroText(name: String, value: String, color: Color) {
+    Column {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.8f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+            color = color
+        )
     }
 }

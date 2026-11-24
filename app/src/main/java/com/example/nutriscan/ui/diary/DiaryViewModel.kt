@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Resource
+import com.example.nutriscan.domain.models.MealEntry
+import com.example.nutriscan.domain.models.MealType
+import com.example.nutriscan.domain.use_cases.AddMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.DeleteMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.GetDailySummaryUseCase
 import com.example.nutriscan.domain.use_cases.GetRecommendationsUseCase
@@ -14,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
@@ -25,6 +29,7 @@ import javax.inject.Inject
 @HiltViewModel
 class DiaryViewModel @Inject constructor(
     private val getDailySummaryUseCase: GetDailySummaryUseCase,
+    private val addMealEntryUseCase: AddMealEntryUseCase,
     private val deleteMealEntryUseCase: DeleteMealEntryUseCase,
     private val getRecommendationsUseCase: GetRecommendationsUseCase,
     private val getWeeklyStatsUseCase: GetWeeklyStatsUseCase
@@ -46,6 +51,61 @@ class DiaryViewModel @Inject constructor(
             _state.value = _state.value.copy(selectedDate = newDate)
             observeDailyData(newDate)
         }
+    }
+
+    /**
+     * Décale la date sélectionnée de +/- N jours (ex: hier / demain).
+     */
+    fun changeDateBy(offset: Int) {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val cal = Calendar.getInstance()
+        try {
+            sdf.parse(_state.value.selectedDate)?.let { cal.time = it }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        cal.add(Calendar.DAY_OF_YEAR, offset)
+        val newDateStr = sdf.format(cal.time)
+        selectDate(newDateStr)
+    }
+
+    /**
+     * Revient instantanément à la date d'aujourd'hui.
+     */
+    fun goToToday() {
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        selectDate(todayStr)
+    }
+
+    /**
+     * Ajoute un repas manuel personnalisé au journal.
+     */
+    fun addCustomMeal(
+        foodName: String,
+        mealType: MealType,
+        grams: Double,
+        calories: Double,
+        proteins: Double,
+        carbs: Double,
+        fat: Double,
+        date: String,
+        onComplete: () -> Unit
+    ) {
+        val entry = MealEntry(
+            foodName = foodName,
+            mealType = mealType,
+            grams = grams,
+            calories = calories,
+            proteins = proteins,
+            carbs = carbs,
+            fat = fat,
+            date = date
+        )
+        addMealEntryUseCase(entry).onEach { result ->
+            if (result is Resource.Success) {
+                onComplete()
+            }
+        }.launchIn(viewModelScope)
     }
 
     /**
