@@ -1,6 +1,6 @@
 package com.example.nutriscan.ui.diary.ui_elements
 
-import com.example.nutriscan.ui.diary.state_holder.DiaryViewModel
+import com.example.nutriscan.ui.diary.state_holder.DiaryState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.components.MealCard
@@ -71,11 +70,13 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiaryScreen(
+    state: DiaryState,
+    onGoToToday: () -> Unit,
+    onChangeDateBy: (Int) -> Unit,
+    onDeleteMeal: (Long) -> Unit,
     onNavigateToAddMeal: (mealType: String, date: String) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: DiaryViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     val summary = state.dailySummary
 
     val todayStr = remember {
@@ -106,7 +107,7 @@ fun DiaryScreen(
                 },
                 actions = {
                     if (!isToday) {
-                        TextButton(onClick = { viewModel.goToToday() }) {
+                        TextButton(onClick = onGoToToday) {
                             Text("Aujourd'hui", color = PrimaryGreen, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -149,7 +150,7 @@ fun DiaryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { viewModel.changeDateBy(-1) }) {
+                        IconButton(onClick = { onChangeDateBy(-1) }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Jour précédent"
@@ -169,7 +170,7 @@ fun DiaryScreen(
                             )
                         }
 
-                        IconButton(onClick = { viewModel.changeDateBy(1) }) {
+                        IconButton(onClick = { onChangeDateBy(1) }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = "Jour suivant"
@@ -238,7 +239,7 @@ fun DiaryScreen(
                     icon = Icons.Default.WbSunny,
                     entries = allEntries.filter { it.mealType == MealType.BREAKFAST },
                     onAddClick = { onNavigateToAddMeal(MealType.BREAKFAST.name, state.selectedDate) },
-                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                    onDeleteMeal = onDeleteMeal
                 )
             }
 
@@ -249,7 +250,7 @@ fun DiaryScreen(
                     icon = Icons.Default.Restaurant,
                     entries = allEntries.filter { it.mealType == MealType.LUNCH },
                     onAddClick = { onNavigateToAddMeal(MealType.LUNCH.name, state.selectedDate) },
-                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                    onDeleteMeal = onDeleteMeal
                 )
             }
 
@@ -260,7 +261,7 @@ fun DiaryScreen(
                     icon = Icons.Default.DarkMode,
                     entries = allEntries.filter { it.mealType == MealType.DINNER },
                     onAddClick = { onNavigateToAddMeal(MealType.DINNER.name, state.selectedDate) },
-                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                    onDeleteMeal = onDeleteMeal
                 )
             }
 
@@ -271,7 +272,7 @@ fun DiaryScreen(
                     icon = Icons.Default.Fastfood,
                     entries = allEntries.filter { it.mealType == MealType.SNACK },
                     onAddClick = { onNavigateToAddMeal(MealType.SNACK.name, state.selectedDate) },
-                    onDeleteMeal = { viewModel.deleteMeal(it) }
+                    onDeleteMeal = onDeleteMeal
                 )
             }
 

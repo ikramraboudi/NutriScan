@@ -67,6 +67,16 @@ class ScanViewModel @Inject constructor(
      * Récupération d'un produit par son code-barres avec stratégie offline-first.
      */
     fun loadProduct(barcode: String) {
+        if (_state.value.product?.barcode != barcode) {
+            _state.value = _state.value.copy(
+                scannedBarcode = barcode,
+                isLoading = true,
+                product = null,
+                alternatives = emptyList(),
+                allergenAlerts = emptyList(),
+                error = null
+            )
+        }
         getProductByBarcodeUseCase(barcode).onEach { result ->
             when (result) {
                 is Resource.Loading -> {
@@ -151,6 +161,7 @@ class ScanViewModel @Inject constructor(
         _state.value = _state.value.copy(
             isAnalyzingMeal = true,
             mealImageUri = imageUri,
+            detectedFoods = emptyList(),
             error = null
         )
 

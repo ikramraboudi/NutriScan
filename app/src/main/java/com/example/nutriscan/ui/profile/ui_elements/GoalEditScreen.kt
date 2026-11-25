@@ -1,7 +1,6 @@
 package com.example.nutriscan.ui.profile.ui_elements
 
 import com.example.nutriscan.ui.profile.state_holder.ProfileState
-import com.example.nutriscan.ui.profile.state_holder.ProfileViewModel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
@@ -60,11 +58,23 @@ import com.example.nutriscan.ui.theme.PrimaryLightContainer
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoalEditScreen(
+    state: ProfileState,
+    onUpdateGender: (String) -> Unit,
+    onUpdateWeight: (String) -> Unit,
+    onUpdateHeight: (String) -> Unit,
+    onUpdateAge: (String) -> Unit,
+    onUpdateActivityLevel: (String) -> Unit,
+    onUpdateGoalType: (String) -> Unit,
+    onCalculateMifflinStJeor: () -> Unit,
+    onUpdateCalories: (String) -> Unit,
+    onUpdateProteins: (String) -> Unit,
+    onUpdateCarbs: (String) -> Unit,
+    onUpdateFat: (String) -> Unit,
+    onToggleAllergy: (String) -> Unit,
+    onSaveGoal: (() -> Unit) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ProfileViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     val scrollState = rememberScrollState()
 
     val availableAllergens = listOf(
@@ -127,7 +137,7 @@ fun GoalEditScreen(
                     ) {
                         FilterChip(
                             selected = state.gender.equals("MALE", ignoreCase = true),
-                            onClick = { viewModel.updateGender("MALE") },
+                            onClick = { onUpdateGender("MALE") },
                             label = { Text("Homme") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
@@ -137,7 +147,7 @@ fun GoalEditScreen(
 
                         FilterChip(
                             selected = state.gender.equals("FEMALE", ignoreCase = true),
-                            onClick = { viewModel.updateGender("FEMALE") },
+                            onClick = { onUpdateGender("FEMALE") },
                             label = { Text("Femme") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
@@ -153,7 +163,7 @@ fun GoalEditScreen(
                     ) {
                         OutlinedTextField(
                             value = state.weightKg,
-                            onValueChange = { viewModel.updateWeight(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+                            onValueChange = { onUpdateWeight(it.filter { ch -> ch.isDigit() || ch == '.' }) },
                             label = { Text("Poids (kg)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
@@ -163,7 +173,7 @@ fun GoalEditScreen(
 
                         OutlinedTextField(
                             value = state.heightCm,
-                            onValueChange = { viewModel.updateHeight(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+                            onValueChange = { onUpdateHeight(it.filter { ch -> ch.isDigit() || ch == '.' }) },
                             label = { Text("Taille (cm)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
@@ -173,7 +183,7 @@ fun GoalEditScreen(
 
                         OutlinedTextField(
                             value = state.age,
-                            onValueChange = { viewModel.updateAge(it.filter { ch -> ch.isDigit() }) },
+                            onValueChange = { onUpdateAge(it.filter { ch -> ch.isDigit() }) },
                             label = { Text("Âge") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
@@ -211,7 +221,7 @@ fun GoalEditScreen(
                         ).forEach { (code, label) ->
                             FilterChip(
                                 selected = state.activityLevel.equals(code, ignoreCase = true),
-                                onClick = { viewModel.updateActivityLevel(code) },
+                                onClick = { onUpdateActivityLevel(code) },
                                 label = { Text(label, fontSize = 11.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
@@ -239,7 +249,7 @@ fun GoalEditScreen(
                         ).forEach { (code, label) ->
                             FilterChip(
                                 selected = state.goalType.equals(code, ignoreCase = true),
-                                onClick = { viewModel.updateGoalType(code) },
+                                onClick = { onUpdateGoalType(code) },
                                 label = { Text(label, fontSize = 11.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
@@ -251,7 +261,7 @@ fun GoalEditScreen(
 
                     // Bouton Calcul Automatique Mifflin-St Jeor
                     OutlinedButton(
-                        onClick = { viewModel.calculateWithMifflinStJeor() },
+                        onClick = onCalculateMifflinStJeor,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -280,7 +290,7 @@ fun GoalEditScreen(
 
                     OutlinedTextField(
                         value = state.dailyCalories,
-                        onValueChange = { viewModel.updateCalories(it.filter { ch -> ch.isDigit() }) },
+                        onValueChange = { onUpdateCalories(it.filter { ch -> ch.isDigit() }) },
                         label = { Text("Calories cibles (kcal / jour)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
@@ -294,7 +304,7 @@ fun GoalEditScreen(
                     ) {
                         OutlinedTextField(
                             value = state.dailyProteins,
-                            onValueChange = { viewModel.updateProteins(it.filter { ch -> ch.isDigit() }) },
+                            onValueChange = { onUpdateProteins(it.filter { ch -> ch.isDigit() }) },
                             label = { Text("Protéines (g)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
@@ -305,7 +315,7 @@ fun GoalEditScreen(
 
                         OutlinedTextField(
                             value = state.dailyCarbs,
-                            onValueChange = { viewModel.updateCarbs(it.filter { ch -> ch.isDigit() }) },
+                            onValueChange = { onUpdateCarbs(it.filter { ch -> ch.isDigit() }) },
                             label = { Text("Glucides (g)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
@@ -316,7 +326,7 @@ fun GoalEditScreen(
 
                         OutlinedTextField(
                             value = state.dailyFat,
-                            onValueChange = { viewModel.updateFat(it.filter { ch -> ch.isDigit() }) },
+                            onValueChange = { onUpdateFat(it.filter { ch -> ch.isDigit() }) },
                             label = { Text("Lipides (g)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
@@ -360,7 +370,7 @@ fun GoalEditScreen(
                                     val isSelected = state.allergies.contains(allergen)
                                     FilterChip(
                                         selected = isSelected,
-                                        onClick = { viewModel.toggleAllergy(allergen) },
+                                        onClick = { onToggleAllergy(allergen) },
                                         label = { Text(allergen, fontSize = 12.sp) },
                                         modifier = Modifier.weight(1f),
                                         colors = FilterChipDefaults.filterChipColors(
@@ -380,7 +390,7 @@ fun GoalEditScreen(
             // Bouton de sauvegarde
             Button(
                 onClick = {
-                    viewModel.saveGoal {
+                    onSaveGoal {
                         onNavigateBack()
                     }
                 },

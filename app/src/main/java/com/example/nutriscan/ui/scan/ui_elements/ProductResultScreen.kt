@@ -1,7 +1,6 @@
 package com.example.nutriscan.ui.scan.ui_elements
 
 import com.example.nutriscan.ui.scan.state_holder.ScanState
-import com.example.nutriscan.ui.scan.state_holder.ScanViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +65,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Product
@@ -94,20 +92,21 @@ import java.util.Locale
 @Composable
 fun ProductResultScreen(
     barcode: String,
+    state: ScanState,
+    onLoadProduct: (String) -> Unit,
+    onAddProductToDiary: (Product, Double, MealType, String, () -> Unit) -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToAlternative: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ScanViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     var showAddToDiaryDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(barcode) {
-        if (state.product?.barcode != barcode) {
-            viewModel.loadProduct(barcode)
+        if (state.product?.barcode != barcode && state.scannedBarcode != barcode) {
+            onLoadProduct(barcode)
         }
     }
 
@@ -175,7 +174,7 @@ fun ProductResultScreen(
                 state.error != null && state.product == null -> {
                     ErrorView(
                         message = state.error,
-                        onRetry = { viewModel.loadProduct(barcode) }
+                        onRetry = { onLoadProduct(barcode) }
                     )
                 }
                 state.product != null -> {
@@ -198,18 +197,17 @@ fun ProductResultScreen(
                 onDismiss = { showAddToDiaryDialog = false },
                 onConfirm = { grams, mealType ->
                     val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                    viewModel.addProductToDiary(
-                        product = state.product,
-                        grams = grams,
-                        mealType = mealType,
-                        date = today,
-                        onComplete = {
-                            showAddToDiaryDialog = false
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Produit ajouté à votre journal !")
-                            }
+                    onAddProductToDiary(
+                        state.product,
+                        grams,
+                        mealType,
+                        today
+                    ) {
+                        showAddToDiaryDialog = false
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Produit ajouté à votre journal !")
                         }
-                    )
+                    }
                 }
             )
         }

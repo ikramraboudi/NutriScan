@@ -1,6 +1,6 @@
 package com.example.nutriscan.ui.scan.ui_elements
 
-import com.example.nutriscan.ui.scan.state_holder.ScanViewModel
+import com.example.nutriscan.ui.scan.state_holder.ScanState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +51,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.nutriscan.domain.models.DetectedFood
 import com.example.nutriscan.domain.models.MealType
@@ -75,12 +74,13 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealResultScreen(
+    state: ScanState,
+    onUpdateDetectedFoodGrams: (Int, Double) -> Unit,
+    onLogDetectedMeal: (MealType, String, () -> Unit) -> Unit,
     onNavigateToDiary: () -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ScanViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     var selectedMealType by remember { mutableStateOf(MealType.LUNCH) }
 
     Scaffold(
@@ -117,9 +117,7 @@ fun MealResultScreen(
                         Button(
                             onClick = {
                                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                                viewModel.logDetectedMeal(selectedMealType, today) {
-                                    onNavigateToDiary()
-                                }
+                                onLogDetectedMeal(selectedMealType, today, onNavigateToDiary)
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -264,7 +262,7 @@ fun MealResultScreen(
                             DetectedFoodItemCard(
                                 food = food,
                                 onGramsChanged = { newGrams ->
-                                    viewModel.updateDetectedFoodGrams(index, newGrams)
+                                    onUpdateDetectedFoodGrams(index, newGrams)
                                 }
                             )
                         }

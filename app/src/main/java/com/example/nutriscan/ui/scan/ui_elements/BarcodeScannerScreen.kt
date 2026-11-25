@@ -1,8 +1,9 @@
 package com.example.nutriscan.ui.scan.ui_elements
 
+import com.example.nutriscan.domain.models.MealType
+import com.example.nutriscan.domain.models.Nutriments
 import com.example.nutriscan.ui.scan.state_holder.ScanMode
 import com.example.nutriscan.ui.scan.state_holder.ScanState
-import com.example.nutriscan.ui.scan.state_holder.ScanViewModel
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -49,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.nutriscan.ui.components.ScannerOverlay
 import com.example.nutriscan.ui.theme.DarkScannerBg
@@ -76,16 +77,22 @@ import java.util.concurrent.Executors
  */
 @Composable
 fun BarcodeScannerScreen(
+    state: ScanState,
     onBarcodeDetected: (String) -> Unit,
+    onNutritionOcrDetected: (Nutriments, String) -> Unit,
+    onSetScanMode: (ScanMode) -> Unit,
+    onToggleTorch: () -> Unit,
+    onClearOcrResult: () -> Unit,
+    onSaveOcrToDiary: (foodName: String, grams: Double, mealType: MealType, date: String, onComplete: () -> Unit) -> Unit,
     onNavigateToMealScan: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ScanViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val state = viewModel.state.value
+    val currentOnBarcodeDetected by rememberUpdatedState(onBarcodeDetected)
+    val currentOnNutritionOcrDetected by rememberUpdatedState(onNutritionOcrDetected)
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -119,14 +126,13 @@ fun BarcodeScannerScreen(
 
             val barcodeAnalyzer = remember {
                 BarcodeAnalyzer { barcode ->
-                    viewModel.onBarcodeScanned(barcode)
-                    onBarcodeDetected(barcode)
+                    currentOnBarcodeDetected(barcode)
                 }
             }
 
             val ocrAnalyzer = remember {
                 NutritionLabelOcrAnalyzer { nutriments, rawText ->
-                    viewModel.onNutritionOcrDetected(nutriments, rawText)
+                    currentOnNutritionOcrDetected(nutriments, rawText)
                 }
             }
 
@@ -240,7 +246,7 @@ fun BarcodeScannerScreen(
                 )
 
                 IconButton(
-                    onClick = { viewModel.toggleTorch() },
+                    onClick = onToggleTorch,
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
@@ -268,7 +274,7 @@ fun BarcodeScannerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    onClick = { viewModel.setScanMode(ScanMode.BARCODE) },
+                    onClick = { onSetScanMode(ScanMode.BARCODE) },
                     shape = RoundedCornerShape(16.dp),
                     color = if (state.scanMode == ScanMode.BARCODE) PrimaryGreen else Color.Transparent
                 ) {
@@ -293,7 +299,7 @@ fun BarcodeScannerScreen(
                 }
 
                 Surface(
-                    onClick = { viewModel.setScanMode(ScanMode.NUTRITION_OCR) },
+                    onClick = { onSetScanMode(ScanMode.NUTRITION_OCR) },
                     shape = RoundedCornerShape(16.dp),
                     color = if (state.scanMode == ScanMode.NUTRITION_OCR) PrimaryGreen else Color.Transparent
                 ) {
@@ -387,16 +393,16 @@ fun BarcodeScannerScreen(
                 NutritionOcrResultDialog(
                     nutriments = nutriments,
                     onDismiss = {
-                        viewModel.clearOcrResult()
+                        onClearOcrResult()
                         ocrAnalyzer.resumeScanning()
                     },
                     onSaveToDiary = { name, grams, mealType ->
                         val today = LocalDate.now().toString()
-                        viewModel.addOcrProductToDiary(
-                            foodName = name,
-                            grams = grams,
-                            mealType = mealType,
-                            date = today
+                        onSaveOcrToDiary(
+                            name,
+                            grams,
+                            mealType,
+                            today
                         ) {
                             ocrAnalyzer.resumeScanning()
                         }

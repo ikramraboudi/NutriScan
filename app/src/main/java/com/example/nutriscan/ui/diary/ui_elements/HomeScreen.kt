@@ -39,14 +39,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.ui.components.AlertBanner
 import com.example.nutriscan.ui.components.AlertType
 import com.example.nutriscan.ui.components.CalorieRing
 import com.example.nutriscan.ui.components.MacroBar
 import com.example.nutriscan.ui.components.MealCard
 import com.example.nutriscan.ui.components.StreakWeekRow
-import com.example.nutriscan.ui.diary.state_holder.DiaryViewModel
+import com.example.nutriscan.ui.diary.state_holder.DiaryState
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
 import com.example.nutriscan.ui.theme.MacroProtein
@@ -63,14 +62,14 @@ import java.util.Locale
  */
 @Composable
 fun HomeScreen(
+    state: DiaryState,
+    onDeleteMeal: (Long) -> Unit,
     onNavigateToScan: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToDiary: () -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToMealScan: () -> Unit = {},
-    viewModel: DiaryViewModel = hiltViewModel()
+    onNavigateToMealScan: () -> Unit = {}
 ) {
-    val state = viewModel.state.value
     val summary = state.dailySummary
     val scrollState = rememberScrollState()
 
@@ -350,7 +349,7 @@ fun HomeScreen(
                 entries.take(3).forEach { meal ->
                     MealCard(
                         meal = meal,
-                        onDelete = { viewModel.deleteMeal(meal.id) }
+                        onDelete = { onDeleteMeal(meal.id) }
                     )
                 }
             }

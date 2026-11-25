@@ -1,7 +1,6 @@
 package com.example.nutriscan.ui.progress.ui_elements
 
 import com.example.nutriscan.ui.progress.state_holder.ProgressState
-import com.example.nutriscan.ui.progress.state_holder.ProgressViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.MealCard
 import com.example.nutriscan.ui.theme.PrimaryGreen
@@ -48,11 +46,11 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
+    state: ProgressState,
+    onDeleteMeal: (Long) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ProgressViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     val entries = state.historyEntries
 
     val groupedEntries = remember(entries) {
@@ -125,7 +123,7 @@ fun HistoryScreen(
                     items(dayMeals, key = { it.id }) { meal ->
                         MealCard(
                             meal = meal,
-                            onDelete = { viewModel.deleteMeal(meal.id) }
+                            onDelete = { onDeleteMeal(meal.id) }
                         )
                     }
                 }

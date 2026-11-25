@@ -1,7 +1,6 @@
 package com.example.nutriscan.ui.progress.ui_elements
 
 import com.example.nutriscan.ui.progress.state_holder.ProgressState
-import com.example.nutriscan.ui.progress.state_holder.ProgressViewModel
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,7 +48,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.domain.models.DayStat
 import com.example.nutriscan.ui.components.MacroBar
 import com.example.nutriscan.ui.theme.AlertRed
@@ -68,11 +66,10 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(
+    state: ProgressState,
     onNavigateToHistory: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ProgressViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     val stats = state.weeklyStats
     val scrollState = rememberScrollState()
 

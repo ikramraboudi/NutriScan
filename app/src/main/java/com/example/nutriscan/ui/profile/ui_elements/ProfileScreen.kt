@@ -1,7 +1,6 @@
 package com.example.nutriscan.ui.profile.ui_elements
 
 import com.example.nutriscan.ui.profile.state_holder.ProfileState
-import com.example.nutriscan.ui.profile.state_holder.ProfileViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedBackground
@@ -70,17 +67,14 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    state: ProfileState,
+    onToggleNotifications: (Boolean) -> Unit,
+    onToggleDarkMode: (Boolean) -> Unit,
     onNavigateToGoalEdit: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ProfileViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     val goal = state.goal ?: NutritionGoal()
     val scrollState = rememberScrollState()
-
-    LaunchedEffect(Unit) {
-        viewModel.loadGoal()
-    }
 
     // Calcul de l'IMC (Indice de Masse Corporelle)
     val heightMeters = (goal.heightCm / 100.0).coerceAtLeast(0.5)
@@ -304,7 +298,7 @@ fun ProfileScreen(
                         }
                         Switch(
                             checked = state.notificationsEnabled,
-                            onCheckedChange = { viewModel.toggleNotifications(it) },
+                            onCheckedChange = onToggleNotifications,
                             colors = SwitchDefaults.colors(checkedThumbColor = PrimaryGreen)
                         )
                     }
@@ -323,7 +317,7 @@ fun ProfileScreen(
                         }
                         Switch(
                             checked = state.darkModeEnabled,
-                            onCheckedChange = { viewModel.toggleDarkMode(it) },
+                            onCheckedChange = onToggleDarkMode,
                             colors = SwitchDefaults.colors(checkedThumbColor = PrimaryGreen)
                         )
                     }

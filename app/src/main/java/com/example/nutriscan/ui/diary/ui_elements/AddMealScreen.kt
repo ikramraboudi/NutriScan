@@ -1,6 +1,6 @@
 package com.example.nutriscan.ui.diary.ui_elements
 
-import com.example.nutriscan.ui.diary.state_holder.DiaryViewModel
+import com.example.nutriscan.ui.diary.state_holder.DiaryState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
@@ -63,15 +62,29 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddMealScreen(
-    mealType: String? = null,
-    date: String? = null,
+    state: DiaryState,
+    onAddCustomMeal: (
+        foodName: String,
+        mealType: MealType,
+        grams: Double,
+        calories: Double,
+        proteins: Double,
+        carbs: Double,
+        fat: Double,
+        date: String,
+        onComplete: () -> Unit
+    ) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DiaryViewModel = hiltViewModel()
+    mealType: String? = null,
+    date: String? = null
 ) {
-    val effectiveDate = remember(date) {
-        if (!date.isNullOrBlank()) date
-        else SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+    val effectiveDate = remember(date, state.selectedDate) {
+        when {
+            !date.isNullOrBlank() -> date
+            state.selectedDate.isNotBlank() -> state.selectedDate
+            else -> SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        }
     }
 
     var selectedMealType by remember {
@@ -290,16 +303,16 @@ fun AddMealScreen(
                     val carbs = carbsText.toDoubleOrNull() ?: 0.0
                     val fat = fatText.toDoubleOrNull() ?: 0.0
 
-                    viewModel.addCustomMeal(
-                        foodName = foodName.trim(),
-                        mealType = selectedMealType,
-                        grams = grams,
-                        calories = calories,
-                        proteins = proteins,
-                        carbs = carbs,
-                        fat = fat,
-                        date = effectiveDate,
-                        onComplete = onNavigateBack
+                    onAddCustomMeal(
+                        foodName.trim(),
+                        selectedMealType,
+                        grams,
+                        calories,
+                        proteins,
+                        carbs,
+                        fat,
+                        effectiveDate,
+                        onNavigateBack
                     )
                 },
                 modifier = Modifier

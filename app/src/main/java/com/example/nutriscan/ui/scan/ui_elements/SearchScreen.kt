@@ -1,6 +1,6 @@
 package com.example.nutriscan.ui.scan.ui_elements
 
-import com.example.nutriscan.ui.scan.state_holder.ScanViewModel
+import com.example.nutriscan.ui.scan.state_holder.ScanState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.ProductCard
@@ -61,12 +60,12 @@ import com.example.nutriscan.ui.theme.PrimaryGreen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
+    state: ScanState,
+    onSearchProducts: (String) -> Unit,
     onNavigateToProduct: (String) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ScanViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state = viewModel.state.value
     val focusManager = LocalFocusManager.current
     var searchQuery by remember { mutableStateOf(state.searchQuery) }
 
@@ -116,7 +115,7 @@ fun SearchScreen(
                 onValueChange = {
                     searchQuery = it
                     if (it.length >= 2) {
-                        viewModel.searchProducts(it)
+                        onSearchProducts(it)
                     }
                 },
                 placeholder = { Text("Nom de produit ou marque...") },
@@ -131,7 +130,7 @@ fun SearchScreen(
                     if (searchQuery.isNotBlank()) {
                         IconButton(onClick = {
                             searchQuery = ""
-                            viewModel.searchProducts("")
+                            onSearchProducts("")
                         }) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
@@ -150,7 +149,7 @@ fun SearchScreen(
                 keyboardActions = KeyboardActions(
                     onSearch = {
                         focusManager.clearFocus()
-                        viewModel.searchProducts(searchQuery)
+                        onSearchProducts(searchQuery)
                     }
                 ),
                 modifier = Modifier
@@ -176,7 +175,7 @@ fun SearchScreen(
                             selected = false,
                             onClick = {
                                 searchQuery = suggestion
-                                viewModel.searchProducts(suggestion)
+                                onSearchProducts(suggestion)
                             },
                             label = { Text(suggestion, fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(
@@ -207,7 +206,7 @@ fun SearchScreen(
                     state.error != null -> {
                         ErrorView(
                             message = state.error,
-                            onRetry = { viewModel.searchProducts(searchQuery) }
+                            onRetry = { onSearchProducts(searchQuery) }
                         )
                     }
                     searchQuery.isNotBlank() && state.searchResults.isEmpty() -> {

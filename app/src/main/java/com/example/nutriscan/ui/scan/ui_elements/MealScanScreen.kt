@@ -1,6 +1,6 @@
 package com.example.nutriscan.ui.scan.ui_elements
 
-import com.example.nutriscan.ui.scan.state_holder.ScanViewModel
+import com.example.nutriscan.ui.scan.state_holder.ScanState
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -58,7 +58,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.nutriscan.ui.theme.DarkScannerBg
 import com.example.nutriscan.ui.theme.PrimaryGreen
@@ -70,14 +69,15 @@ import java.io.File
  */
 @Composable
 fun MealScanScreen(
+    state: ScanState,
+    onAnalyzeMealPhoto: (ByteArray, String?) -> Unit,
+    onToggleTorch: () -> Unit,
     onPhotoCaptured: () -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ScanViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val state = viewModel.state.value
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -104,7 +104,7 @@ fun MealScanScreen(
                 val bytes = inputStream?.readBytes() ?: ByteArray(0)
                 inputStream?.close()
                 if (bytes.isNotEmpty()) {
-                    viewModel.analyzeMealPhoto(bytes, imageUri = selectedUri.toString())
+                    onAnalyzeMealPhoto(bytes, selectedUri.toString())
                     onPhotoCaptured()
                 }
             } catch (e: Exception) {
@@ -209,7 +209,7 @@ fun MealScanScreen(
                 )
 
                 IconButton(
-                    onClick = { viewModel.toggleTorch() },
+                    onClick = onToggleTorch,
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
@@ -283,7 +283,7 @@ fun MealScanScreen(
                                             isCapturing = false
                                             val bytes = tempFile.readBytes()
                                             val uri = Uri.fromFile(tempFile)
-                                            viewModel.analyzeMealPhoto(bytes, imageUri = uri.toString())
+                                            onAnalyzeMealPhoto(bytes, uri.toString())
                                             onPhotoCaptured()
                                         }
 
