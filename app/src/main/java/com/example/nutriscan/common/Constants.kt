@@ -10,7 +10,7 @@ object Constants {
 
     // Gemini API (Vision IA)
     const val GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/"
-    const val GEMINI_MODEL = "gemini-1.5-flash"
+    const val GEMINI_MODEL = "gemini-flash-lite-latest"
 
     // Clés d'arguments de navigation
     const val PARAM_BARCODE = "barcode"

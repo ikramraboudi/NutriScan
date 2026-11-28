@@ -29,7 +29,17 @@ class AnalyzeMealPhotoUseCase @Inject constructor(
             val domainFoods = detectedData.map { it.toDetectedFood() }
             emit(Resource.Success(domainFoods))
         } catch (e: HttpException) {
-            emit(Resource.Error(e.localizedMessage ?: "Erreur serveur IA (${e.code()})"))
+            val serverBody = try {
+                e.response()?.errorBody()?.string()?.trim()
+            } catch (_: Exception) {
+                null
+            }
+            val message = if (!serverBody.isNullOrBlank()) {
+                "Erreur serveur IA (${e.code()}) : $serverBody"
+            } else {
+                e.localizedMessage ?: "Erreur serveur IA (${e.code()})"
+            }
+            emit(Resource.Error(message))
         } catch (e: IOException) {
             emit(Resource.Error(e.localizedMessage ?: "Vérifiez votre connexion internet pour l'analyse IA"))
         } catch (e: IllegalStateException) {
