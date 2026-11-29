@@ -21,5 +21,9 @@ data class WeeklyStats(
     val averageCalories: Double = 0.0,
     val totalCalories: Double = 0.0,
     val streakDays: Int = 0,
-    val daysGoalMetCount: Int = 0
+    val daysGoalMetCount: Int = 0,
+    val goalCalories: Int = 2000,
+    val goalProteins: Int = 130,
+    val goalCarbs: Int = 220,
+    val goalFat: Int = 65
 )

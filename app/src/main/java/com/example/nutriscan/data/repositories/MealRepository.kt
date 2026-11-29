@@ -29,6 +29,11 @@ interface MealRepository {
     suspend fun addEntry(entry: MealEntryData): Long
 
     /**
+     * Récupère une entrée de repas par son identifiant.
+     */
+    suspend fun getEntryById(id: Long): MealEntryData?
+
+    /**
      * Supprime une entrée de repas spécifique par son identifiant.
      */
     suspend fun deleteEntry(id: Long)

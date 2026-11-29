@@ -11,13 +11,18 @@ import com.example.nutriscan.domain.models.Nutriments
 import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.domain.use_cases.AddMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.AnalyzeMealPhotoUseCase
+import com.example.nutriscan.domain.use_cases.DeleteScanHistoryItemUseCase
 import com.example.nutriscan.domain.use_cases.GetAlternativesUseCase
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.GetProductByBarcodeUseCase
+import com.example.nutriscan.domain.use_cases.GetScanHistoryUseCase
+import com.example.nutriscan.domain.use_cases.MatchAllergensUseCase
 import com.example.nutriscan.domain.use_cases.SearchProductsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -32,24 +37,50 @@ class ScanViewModel @Inject constructor(
     private val getAlternativesUseCase: GetAlternativesUseCase,
     private val analyzeMealPhotoUseCase: AnalyzeMealPhotoUseCase,
     private val getNutritionGoalUseCase: GetNutritionGoalUseCase,
-    private val addMealEntryUseCase: AddMealEntryUseCase
+    private val addMealEntryUseCase: AddMealEntryUseCase,
+    private val getScanHistoryUseCase: GetScanHistoryUseCase,
+    private val deleteScanHistoryItemUseCase: DeleteScanHistoryItemUseCase,
+    private val matchAllergensUseCase: MatchAllergensUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(ScanState())
     val state: State<ScanState> = _state
 
     private var userAllergies: List<String> = emptyList()
+    private var searchJob: Job? = null
 
     init {
         observeUserPreferences()
+        observeScanHistory()
     }
 
     private fun observeUserPreferences() {
         getNutritionGoalUseCase().onEach { result ->
             if (result is Resource.Success) {
                 userAllergies = result.data?.allergies ?: emptyList()
+                _state.value.product?.let { currentProduct ->
+                    _state.value = _state.value.copy(
+                        allergenAlerts = matchAllergensUseCase(currentProduct, userAllergies)
+                    )
+                }
             }
         }.launchIn(viewModelScope)
+    }
+
+    private fun observeScanHistory() {
+        getScanHistoryUseCase().onEach { result ->
+            if (result is Resource.Success) {
+                _state.value = _state.value.copy(
+                    scanHistory = result.data ?: emptyList()
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun deleteScanHistoryItem(barcode: String) {
+        viewModelScope.launch {
+            deleteScanHistoryItemUseCase(barcode)
+        }
     }
 
     /**
@@ -72,6 +103,7 @@ class ScanViewModel @Inject constructor(
                 scannedBarcode = barcode,
                 isLoading = true,
                 product = null,
+                isProductFromOfflineCache = false,
                 alternatives = emptyList(),
                 allergenAlerts = emptyList(),
                 error = null
@@ -88,10 +120,12 @@ class ScanViewModel @Inject constructor(
                 }
                 is Resource.Success -> {
                     val product = result.data
-                    val alerts = detectAllergens(product, userAllergies)
+                    val alerts = matchAllergensUseCase(product, userAllergies)
+                    val isOfflineCache = result.message == GetProductByBarcodeUseCase.CACHE_OFFLINE_MESSAGE
                     _state.value = _state.value.copy(
                         isLoading = false,
                         product = product,
+                        isProductFromOfflineCache = isOfflineCache,
                         allergenAlerts = alerts,
                         error = null
                     )
@@ -100,6 +134,7 @@ class ScanViewModel @Inject constructor(
                 is Resource.Error -> {
                     _state.value = _state.value.copy(
                         isLoading = false,
+                        isProductFromOfflineCache = false,
                         error = result.message ?: "Produit introuvable"
                     )
                 }
@@ -113,7 +148,11 @@ class ScanViewModel @Inject constructor(
     fun loadAlternatives(product: Product) {
         val category = product.categories.firstOrNull() ?: ""
         val currentNutriScore = product.nutriScore.name
-        getAlternativesUseCase(category = category, currentNutriScore = currentNutriScore).onEach { result ->
+        getAlternativesUseCase(
+            category = category,
+            currentNutriScore = currentNutriScore,
+            currentBarcode = product.barcode
+        ).onEach { result ->
             if (result is Resource.Success) {
                 _state.value = _state.value.copy(
                     alternatives = result.data ?: emptyList()
@@ -127,15 +166,16 @@ class ScanViewModel @Inject constructor(
      */
     fun searchProducts(query: String) {
         _state.value = _state.value.copy(searchQuery = query)
+        searchJob?.cancel()
         if (query.isBlank()) {
-            _state.value = _state.value.copy(searchResults = emptyList(), isSearching = false)
+            _state.value = _state.value.copy(searchResults = emptyList(), isSearching = false, error = null)
             return
         }
 
-        searchProductsUseCase(query).onEach { result ->
+        searchJob = searchProductsUseCase(query).onEach { result ->
             when (result) {
                 is Resource.Loading -> {
-                    _state.value = _state.value.copy(isSearching = true)
+                    _state.value = _state.value.copy(isSearching = true, error = null)
                 }
                 is Resource.Success -> {
                     _state.value = _state.value.copy(
@@ -204,6 +244,38 @@ class ScanViewModel @Inject constructor(
                 fat = old.fat * ratio
             )
             currentFoods[index] = updated
+            _state.value = _state.value.copy(detectedFoods = currentFoods)
+        }
+    }
+
+    /**
+     * Supprime un aliment de la liste détectée sur la photo IA.
+     */
+    fun removeDetectedFood(index: Int) {
+        val currentFoods = _state.value.detectedFoods.toMutableList()
+        if (index in currentFoods.indices) {
+            currentFoods.removeAt(index)
+            _state.value = _state.value.copy(detectedFoods = currentFoods)
+        }
+    }
+
+    /**
+     * Renomme et ajuste le grammage d'un aliment détecté sur la photo IA.
+     */
+    fun updateDetectedFood(index: Int, newName: String, newGrams: Double) {
+        val currentFoods = _state.value.detectedFoods.toMutableList()
+        if (index in currentFoods.indices) {
+            val old = currentFoods[index]
+            val safeGrams = newGrams.coerceAtLeast(1.0)
+            val ratio = if (old.grams > 0) safeGrams / old.grams else 1.0
+            currentFoods[index] = old.copy(
+                name = newName.trim().ifBlank { old.name },
+                grams = safeGrams,
+                calories = old.calories * ratio,
+                proteins = old.proteins * ratio,
+                carbs = old.carbs * ratio,
+                fat = old.fat * ratio
+            )
             _state.value = _state.value.copy(detectedFoods = currentFoods)
         }
     }
@@ -296,9 +368,10 @@ class ScanViewModel @Inject constructor(
         grams: Double,
         mealType: MealType,
         date: String,
+        correctedNutriments: Nutriments? = null,
         onComplete: () -> Unit
     ) {
-        val nutriments = _state.value.ocrNutriments ?: return
+        val nutriments = correctedNutriments ?: _state.value.ocrNutriments ?: return
         val ratio = (grams / 100.0).coerceAtLeast(0.01)
         val entry = MealEntry(
             foodName = foodName.ifBlank { "Aliment scanné (OCR)" },
@@ -332,23 +405,9 @@ class ScanViewModel @Inject constructor(
         _state.value = _state.value.copy(
             scannedBarcode = null,
             product = null,
+            isProductFromOfflineCache = false,
             alternatives = emptyList(),
             error = null
         )
-    }
-
-    private fun detectAllergens(product: Product?, allergies: List<String>): List<String> {
-        if (product == null || allergies.isEmpty()) return emptyList()
-        val detected = mutableListOf<String>()
-        val allergensStr = product.allergens.joinToString(" ").lowercase()
-        val ingredientsStr = (product.ingredientsText ?: "").lowercase()
-
-        allergies.forEach { allergy ->
-            val cleanAllergy = allergy.trim().lowercase()
-            if (allergensStr.contains(cleanAllergy) || ingredientsStr.contains(cleanAllergy)) {
-                detected.add(allergy)
-            }
-        }
-        return detected
     }
 }

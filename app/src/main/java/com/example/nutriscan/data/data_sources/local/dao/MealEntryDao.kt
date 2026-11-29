@@ -22,6 +22,9 @@ interface MealEntryDao {
     @Query("SELECT * FROM meal_entries ORDER BY timestamp DESC")
     fun observeAllEntries(): Flow<List<MealEntryEntity>>
 
+    @Query("SELECT * FROM meal_entries WHERE id = :id LIMIT 1")
+    suspend fun getMealEntryById(id: Long): MealEntryEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMealEntry(entry: MealEntryEntity): Long
 

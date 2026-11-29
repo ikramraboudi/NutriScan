@@ -26,6 +26,7 @@ import com.example.nutriscan.ui.scan.ui_elements.BarcodeScannerScreen
 import com.example.nutriscan.ui.scan.ui_elements.MealResultScreen
 import com.example.nutriscan.ui.scan.ui_elements.MealScanScreen
 import com.example.nutriscan.ui.scan.ui_elements.ProductResultScreen
+import com.example.nutriscan.ui.scan.ui_elements.ScanHistoryScreen
 import com.example.nutriscan.ui.scan.ui_elements.SearchScreen
 
 /**
@@ -59,7 +60,17 @@ fun NutriScanNavHost(
                     onNavigateToScan = { navController.navigate(Screen.Scanner.route) },
                     onNavigateToMealScan = { navController.navigate(Screen.MealScan.route) },
                     onNavigateToSearch = { navController.navigate(Screen.Search.route) },
-                    onNavigateToDiary = { navController.navigate(Screen.Diary.route) }
+                    onNavigateToDiary = { navController.navigate(Screen.Diary.route) },
+                    onAddWaterMl = viewModel::addWaterMl,
+                    onEditMeal = { meal ->
+                        navController.navigate(
+                            Screen.AddMeal.createRoute(
+                                mealType = meal.mealType.name,
+                                date = meal.date,
+                                mealId = meal.id
+                            )
+                        )
+                    }
                 )
             }
 
@@ -75,6 +86,15 @@ fun NutriScanNavHost(
                     onDeleteMeal = viewModel::deleteMeal,
                     onNavigateToAddMeal = { mealType, date ->
                         navController.navigate(Screen.AddMeal.createRoute(mealType, date))
+                    },
+                    onEditMeal = { meal ->
+                        navController.navigate(
+                            Screen.AddMeal.createRoute(
+                                mealType = meal.mealType.name,
+                                date = meal.date,
+                                mealId = meal.id
+                            )
+                        )
                     }
                 )
             }
@@ -91,6 +111,10 @@ fun NutriScanNavHost(
                         type = NavType.StringType
                         nullable = true
                         defaultValue = null
+                    },
+                    navArgument("mealId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
                     }
                 )
             ) { backStackEntry ->
@@ -100,12 +124,16 @@ fun NutriScanNavHost(
                 val viewModel: DiaryViewModel = hiltViewModel(parentEntry)
                 val mealType = backStackEntry.arguments?.getString("mealType")
                 val date = backStackEntry.arguments?.getString("date")
+                val mealId = backStackEntry.arguments?.getLong("mealId")?.takeIf { it > 0L }
                 AddMealScreen(
                     state = viewModel.state.value,
                     onAddCustomMeal = viewModel::addCustomMeal,
                     onNavigateBack = { navController.popBackStack() },
                     mealType = mealType,
-                    date = date
+                    date = date,
+                    mealId = mealId,
+                    onLoadMealForEdit = viewModel::loadMealForEdit,
+                    onUpdateCustomMeal = viewModel::updateCustomMeal
                 )
             }
         }
@@ -130,9 +158,12 @@ fun NutriScanNavHost(
                     onSetScanMode = viewModel::setScanMode,
                     onToggleTorch = viewModel::toggleTorch,
                     onClearOcrResult = viewModel::clearOcrResult,
-                    onSaveOcrToDiary = viewModel::addOcrProductToDiary,
+                    onSaveOcrToDiary = { foodName, grams, mealType, date, correctedNutriments, onComplete ->
+                        viewModel.addOcrProductToDiary(foodName, grams, mealType, date, correctedNutriments, onComplete)
+                    },
                     onNavigateToMealScan = { navController.navigate(Screen.MealScan.route) },
                     onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                    onNavigateToScanHistory = { navController.navigate(Screen.ScanHistory.route) },
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -165,7 +196,9 @@ fun NutriScanNavHost(
                             popUpTo(Screen.Home.route)
                         }
                     },
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onUpdateDetectedFood = viewModel::updateDetectedFood,
+                    onRemoveDetectedFood = viewModel::removeDetectedFood
                 )
             }
 
@@ -180,6 +213,22 @@ fun NutriScanNavHost(
                     onNavigateToProduct = { barcode ->
                         navController.navigate(Screen.ProductResult.createRoute(barcode))
                     },
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToScanHistory = { navController.navigate(Screen.ScanHistory.route) }
+                )
+            }
+
+            composable(Screen.ScanHistory.route) { backStackEntry ->
+                val parentEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry("scan_graph")
+                }
+                val viewModel: ScanViewModel = hiltViewModel(parentEntry)
+                ScanHistoryScreen(
+                    products = viewModel.state.value.scanHistory,
+                    onProductClick = { barcode ->
+                        navController.navigate(Screen.ProductResult.createRoute(barcode))
+                    },
+                    onDeleteItem = viewModel::deleteScanHistoryItem,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -230,7 +279,16 @@ fun NutriScanNavHost(
                 HistoryScreen(
                     state = viewModel.state.value,
                     onDeleteMeal = viewModel::deleteMeal,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onEditMeal = { meal ->
+                        navController.navigate(
+                            Screen.AddMeal.createRoute(
+                                mealType = meal.mealType.name,
+                                date = meal.date,
+                                mealId = meal.id
+                            )
+                        )
+                    }
                 )
             }
         }
@@ -260,6 +318,7 @@ fun NutriScanNavHost(
                 val viewModel: ProfileViewModel = hiltViewModel(parentEntry)
                 GoalEditScreen(
                     state = viewModel.state.value,
+                    onUpdateUserName = viewModel::updateUserName,
                     onUpdateGender = viewModel::updateGender,
                     onUpdateWeight = viewModel::updateWeight,
                     onUpdateHeight = viewModel::updateHeight,

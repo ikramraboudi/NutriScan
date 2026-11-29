@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -42,6 +43,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,8 +53,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,16 +88,19 @@ fun BarcodeScannerScreen(
     onSetScanMode: (ScanMode) -> Unit,
     onToggleTorch: () -> Unit,
     onClearOcrResult: () -> Unit,
-    onSaveOcrToDiary: (foodName: String, grams: Double, mealType: MealType, date: String, onComplete: () -> Unit) -> Unit,
+    onSaveOcrToDiary: (foodName: String, grams: Double, mealType: MealType, date: String, correctedNutriments: Nutriments?, onComplete: () -> Unit) -> Unit,
     onNavigateToMealScan: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToScanHistory: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnBarcodeDetected by rememberUpdatedState(onBarcodeDetected)
     val currentOnNutritionOcrDetected by rememberUpdatedState(onNutritionOcrDetected)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -245,20 +253,36 @@ fun BarcodeScannerScreen(
                     color = Color.White
                 )
 
-                IconButton(
-                    onClick = onToggleTorch,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (state.isTorchEnabled) PrimaryGreen else Color.Black.copy(alpha = 0.5f)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(
+                        onClick = onNavigateToScanHistory,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.5f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = "Produits scannés",
+                            tint = Color.White
                         )
-                ) {
-                    Icon(
-                        imageVector = if (state.isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                        contentDescription = "Lampe torche",
-                        tint = Color.White
-                    )
+                    }
+
+                    IconButton(
+                        onClick = onToggleTorch,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (state.isTorchEnabled) PrimaryGreen else Color.Black.copy(alpha = 0.5f)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = if (state.isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                            contentDescription = "Lampe torche",
+                            tint = Color.White
+                        )
+                    }
                 }
             }
 
@@ -396,15 +420,19 @@ fun BarcodeScannerScreen(
                         onClearOcrResult()
                         ocrAnalyzer.resumeScanning()
                     },
-                    onSaveToDiary = { name, grams, mealType ->
+                    onSaveToDiary = { name, grams, mealType, correctedNutriments ->
                         val today = LocalDate.now().toString()
                         onSaveOcrToDiary(
                             name,
                             grams,
                             mealType,
-                            today
+                            today,
+                            correctedNutriments
                         ) {
                             ocrAnalyzer.resumeScanning()
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Aliment ajouté à votre journal !")
+                            }
                         }
                     }
                 )
@@ -447,5 +475,12 @@ fun BarcodeScannerScreen(
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 84.dp, start = 16.dp, end = 16.dp)
+        )
     }
 }

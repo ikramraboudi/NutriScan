@@ -98,4 +98,25 @@ class NutritionLabelOcrAnalyzerTest {
 
         assertNull(result)
     }
+
+    @Test
+    fun `parseNutritionText with multi-column portion before 100g extracts 100g column`() {
+        val text = """
+            Valeurs nutritionnelles   Par portion (30g)   Pour 100g
+            Énergie                   109 kcal            363 kcal
+            Matières grasses          2.1 g               7.0 g
+            Glucides                  17.4 g              58.0 g
+            Protéines                 3.9 g               13.0 g
+            Sel                       0.12 g              0.40 g
+        """.trimIndent()
+
+        val result = NutritionLabelOcrAnalyzer.parseNutritionText(text)
+
+        assertNotNull(result)
+        assertEquals(363.0, result!!.calories, 0.1)
+        assertEquals(7.0, result.fat, 0.1)
+        assertEquals(58.0, result.carbs, 0.1)
+        assertEquals(13.0, result.proteins, 0.1)
+        assertEquals(0.40, result.salt, 0.01)
+    }
 }

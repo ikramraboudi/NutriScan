@@ -4,6 +4,8 @@ import com.example.nutriscan.ui.profile.state_holder.ProfileState
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,10 +57,11 @@ import com.example.nutriscan.ui.theme.PrimaryLightContainer
  * Écran d'édition des objectifs nutritionnels avec calcul scientifique selon la formule de Mifflin-St Jeor
  * et sélection des allergies/intolérances alimentaires.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GoalEditScreen(
     state: ProfileState,
+    onUpdateUserName: (String) -> Unit,
     onUpdateGender: (String) -> Unit,
     onUpdateWeight: (String) -> Unit,
     onUpdateHeight: (String) -> Unit,
@@ -130,6 +133,15 @@ fun GoalEditScreen(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
+                    OutlinedTextField(
+                        value = state.userName,
+                        onValueChange = onUpdateUserName,
+                        label = { Text("Nom affiché") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
                     // Sexe
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -163,9 +175,9 @@ fun GoalEditScreen(
                     ) {
                         OutlinedTextField(
                             value = state.weightKg,
-                            onValueChange = { onUpdateWeight(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+                            onValueChange = { onUpdateWeight(it.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' }) },
                             label = { Text("Poids (kg)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp)
@@ -173,9 +185,9 @@ fun GoalEditScreen(
 
                         OutlinedTextField(
                             value = state.heightCm,
-                            onValueChange = { onUpdateHeight(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+                            onValueChange = { onUpdateHeight(it.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' }) },
                             label = { Text("Taille (cm)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp)
@@ -210,14 +222,17 @@ fun GoalEditScreen(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         listOf(
                             "SEDENTARY" to "Sédentaire",
+                            "LIGHT" to "Léger",
                             "MODERATE" to "Modéré",
-                            "VERY_ACTIVE" to "Intense"
+                            "VERY_ACTIVE" to "Très actif",
+                            "EXTRA_ACTIVE" to "Extra actif"
                         ).forEach { (code, label) ->
                             FilterChip(
                                 selected = state.activityLevel.equals(code, ignoreCase = true),
@@ -267,7 +282,11 @@ fun GoalEditScreen(
                     ) {
                         Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = null, tint = PrimaryGreen)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Calculer automatiquement (Mifflin-St Jeor)", color = PrimaryDarkGreen, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Calculer automatiquement (Mifflin-St Jeor)",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

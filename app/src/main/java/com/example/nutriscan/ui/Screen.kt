@@ -16,6 +16,7 @@ sealed class Screen(val route: String) {
     object Scanner : Screen("scanner_screen")
     object MealScan : Screen("meal_scan_screen")
     object Search : Screen("search_screen")
+    object ScanHistory : Screen("scan_history_screen")
 
     // Écrans de résultats
     object ProductResult : Screen("product_result_screen/{barcode}") {
@@ -24,11 +25,12 @@ sealed class Screen(val route: String) {
     object MealResult : Screen("meal_result_screen")
 
     // Écrans de gestion et édition
-    object AddMeal : Screen("add_meal_screen?mealType={mealType}&date={date}") {
-        fun createRoute(mealType: String? = null, date: String? = null): String {
+    object AddMeal : Screen("add_meal_screen?mealType={mealType}&date={date}&mealId={mealId}") {
+        fun createRoute(mealType: String? = null, date: String? = null, mealId: Long? = null): String {
             val params = mutableListOf<String>()
             if (!mealType.isNullOrBlank()) params.add("mealType=$mealType")
             if (!date.isNullOrBlank()) params.add("date=$date")
+            if (mealId != null && mealId > 0L) params.add("mealId=$mealId")
             return if (params.isEmpty()) "add_meal_screen" else "add_meal_screen?${params.joinToString("&")}"
         }
     }

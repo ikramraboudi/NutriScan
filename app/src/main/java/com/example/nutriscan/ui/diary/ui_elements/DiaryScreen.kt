@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.components.MealCard
+import com.example.nutriscan.ui.theme.AlertRed
+import com.example.nutriscan.ui.theme.AlertRedBackground
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
 import com.example.nutriscan.ui.theme.MacroProtein
@@ -75,7 +77,8 @@ fun DiaryScreen(
     onChangeDateBy: (Int) -> Unit,
     onDeleteMeal: (Long) -> Unit,
     onNavigateToAddMeal: (mealType: String, date: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEditMeal: ((MealEntry) -> Unit)? = null
 ) {
     val summary = state.dailySummary
 
@@ -196,6 +199,10 @@ fun DiaryScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val totalCal = summary?.totalCalories ?: 0.0
+                            val goalCal = summary?.goalCalories ?: 2000
+                            val isOverGoal = totalCal > goalCal && goalCal > 0
+
                             Column {
                                 Text(
                                     text = "Calories du jour",
@@ -203,16 +210,30 @@ fun DiaryScreen(
                                     color = Color.White.copy(alpha = 0.8f)
                                 )
                                 Text(
-                                    text = "${summary?.totalCalories?.roundToInt() ?: 0} / ${summary?.goalCalories ?: 2000} kcal",
+                                    text = "${totalCal.roundToInt()} / $goalCal kcal",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                     color = Color.White
                                 )
                             }
-                            Text(
-                                text = "Reste : ${(summary?.remainingCalories ?: 2000.0).roundToInt()} kcal",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White.copy(alpha = 0.9f)
-                            )
+                            if (isOverGoal) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = AlertRedBackground
+                                ) {
+                                    Text(
+                                        text = "Surplus : +${(totalCal - goalCal).roundToInt()} kcal",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                        color = AlertRed,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "Reste : ${(summary?.remainingCalories ?: goalCal.toDouble()).roundToInt()} kcal",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White.copy(alpha = 0.9f)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -239,7 +260,8 @@ fun DiaryScreen(
                     icon = Icons.Default.WbSunny,
                     entries = allEntries.filter { it.mealType == MealType.BREAKFAST },
                     onAddClick = { onNavigateToAddMeal(MealType.BREAKFAST.name, state.selectedDate) },
-                    onDeleteMeal = onDeleteMeal
+                    onDeleteMeal = onDeleteMeal,
+                    onEditMeal = onEditMeal
                 )
             }
 
@@ -250,7 +272,8 @@ fun DiaryScreen(
                     icon = Icons.Default.Restaurant,
                     entries = allEntries.filter { it.mealType == MealType.LUNCH },
                     onAddClick = { onNavigateToAddMeal(MealType.LUNCH.name, state.selectedDate) },
-                    onDeleteMeal = onDeleteMeal
+                    onDeleteMeal = onDeleteMeal,
+                    onEditMeal = onEditMeal
                 )
             }
 
@@ -261,7 +284,8 @@ fun DiaryScreen(
                     icon = Icons.Default.DarkMode,
                     entries = allEntries.filter { it.mealType == MealType.DINNER },
                     onAddClick = { onNavigateToAddMeal(MealType.DINNER.name, state.selectedDate) },
-                    onDeleteMeal = onDeleteMeal
+                    onDeleteMeal = onDeleteMeal,
+                    onEditMeal = onEditMeal
                 )
             }
 
@@ -272,7 +296,8 @@ fun DiaryScreen(
                     icon = Icons.Default.Fastfood,
                     entries = allEntries.filter { it.mealType == MealType.SNACK },
                     onAddClick = { onNavigateToAddMeal(MealType.SNACK.name, state.selectedDate) },
-                    onDeleteMeal = onDeleteMeal
+                    onDeleteMeal = onDeleteMeal,
+                    onEditMeal = onEditMeal
                 )
             }
 
@@ -290,7 +315,8 @@ private fun MealSection(
     icon: ImageVector,
     entries: List<MealEntry>,
     onAddClick: () -> Unit,
-    onDeleteMeal: (Long) -> Unit
+    onDeleteMeal: (Long) -> Unit,
+    onEditMeal: ((MealEntry) -> Unit)? = null
 ) {
     val totalCalories = entries.sumOf { it.calories }
 
@@ -370,7 +396,8 @@ private fun MealSection(
             entries.forEach { meal ->
                 MealCard(
                     meal = meal,
-                    onDelete = { onDeleteMeal(meal.id) }
+                    onDelete = { onDeleteMeal(meal.id) },
+                    onEdit = onEditMeal?.let { edit -> { edit(meal) } }
                 )
             }
         }

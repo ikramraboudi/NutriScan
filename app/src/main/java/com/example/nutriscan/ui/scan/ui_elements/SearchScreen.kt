@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +55,7 @@ import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.ProductCard
 import com.example.nutriscan.ui.theme.PrimaryGreen
+import kotlinx.coroutines.delay
 
 /**
  * Écran de recherche manuelle de produits alimentaires via la base Open Food Facts.
@@ -64,10 +67,26 @@ fun SearchScreen(
     onSearchProducts: (String) -> Unit,
     onNavigateToProduct: (String) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToScanHistory: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     var searchQuery by remember { mutableStateOf(state.searchQuery) }
+    var lastImmediateQuery by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(searchQuery) {
+        val trimmed = searchQuery.trim()
+        if (lastImmediateQuery == trimmed) {
+            lastImmediateQuery = null
+            return@LaunchedEffect
+        }
+        if (trimmed.isEmpty()) {
+            onSearchProducts("")
+        } else if (trimmed.length >= 2 && searchQuery != state.searchQuery) {
+            delay(400)
+            onSearchProducts(trimmed)
+        }
+    }
 
     val quickSuggestions = listOf(
         "Flocons d'avoine",
@@ -97,6 +116,14 @@ fun SearchScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(onClick = onNavigateToScanHistory) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = "Produits scannés"
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -114,9 +141,6 @@ fun SearchScreen(
                 value = searchQuery,
                 onValueChange = {
                     searchQuery = it
-                    if (it.length >= 2) {
-                        onSearchProducts(it)
-                    }
                 },
                 placeholder = { Text("Nom de produit ou marque...") },
                 leadingIcon = {
@@ -129,6 +153,7 @@ fun SearchScreen(
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
                         IconButton(onClick = {
+                            lastImmediateQuery = ""
                             searchQuery = ""
                             onSearchProducts("")
                         }) {
@@ -149,7 +174,8 @@ fun SearchScreen(
                 keyboardActions = KeyboardActions(
                     onSearch = {
                         focusManager.clearFocus()
-                        onSearchProducts(searchQuery)
+                        lastImmediateQuery = searchQuery.trim()
+                        onSearchProducts(searchQuery.trim())
                     }
                 ),
                 modifier = Modifier
@@ -174,6 +200,7 @@ fun SearchScreen(
                         FilterChip(
                             selected = false,
                             onClick = {
+                                lastImmediateQuery = suggestion
                                 searchQuery = suggestion
                                 onSearchProducts(suggestion)
                             },
@@ -217,11 +244,32 @@ fun SearchScreen(
                         )
                     }
                     searchQuery.isBlank() && state.searchResults.isEmpty() -> {
-                        EmptyView(
-                            title = "Recherchez un aliment",
-                            subtitle = "Tapez le nom d'un aliment, d'une recette ou d'une marque pour consulter sa composition nutritionnelle.",
-                            icon = Icons.Default.Fastfood
-                        )
+                        if (state.scanHistory.isNotEmpty()) {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                item {
+                                    Text(
+                                        text = "Produits scannés récemment (${state.scanHistory.size})",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                items(state.scanHistory.take(5), key = { it.barcode }) { product ->
+                                    ProductCard(
+                                        product = product,
+                                        onClick = { onNavigateToProduct(product.barcode) }
+                                    )
+                                }
+                            }
+                        } else {
+                            EmptyView(
+                                title = "Recherchez un aliment",
+                                subtitle = "Tapez le nom d'un aliment, d'une recette ou d'une marque pour consulter sa composition nutritionnelle.",
+                                icon = Icons.Default.Fastfood
+                            )
+                        }
                     }
                     else -> {
                         LazyColumn(

@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,13 +32,16 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +52,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
 import com.example.nutriscan.ui.theme.MacroProtein
 import com.example.nutriscan.ui.theme.PrimaryGreen
+import com.example.nutriscan.ui.theme.PrimaryLightContainer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -77,14 +84,41 @@ fun AddMealScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     mealType: String? = null,
-    date: String? = null
+    date: String? = null,
+    mealId: Long? = null,
+    onLoadMealForEdit: (Long?) -> Unit = {},
+    onUpdateCustomMeal: (
+        mealId: Long,
+        foodName: String,
+        mealType: MealType,
+        grams: Double,
+        calories: Double,
+        proteins: Double,
+        carbs: Double,
+        fat: Double,
+        date: String,
+        onComplete: () -> Unit
+    ) -> Unit = { _, fn, mt, g, cal, p, c, f, d, done ->
+        onAddCustomMeal(fn, mt, g, cal, p, c, f, d, done)
+    }
 ) {
-    val effectiveDate = remember(date, state.selectedDate) {
+    val isEditMode = mealId != null && mealId > 0L
+
+    LaunchedEffect(mealId) {
+        onLoadMealForEdit(mealId)
+    }
+
+    val effectiveDate = remember(date, state.selectedDate, state.editingMeal, isEditMode) {
         when {
+            isEditMode && state.editingMeal != null -> state.editingMeal.date
             !date.isNullOrBlank() -> date
             state.selectedDate.isNotBlank() -> state.selectedDate
             else -> SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         }
+    }
+
+    val formattedTargetDate = remember(effectiveDate) {
+        formatFrenchDisplayDate(effectiveDate)
     }
 
     var selectedMealType by remember {
@@ -100,6 +134,19 @@ fun AddMealScreen(
     var carbsText by remember { mutableStateOf("30") }
     var fatText by remember { mutableStateOf("8") }
 
+    LaunchedEffect(state.editingMeal?.id, isEditMode) {
+        val meal = state.editingMeal
+        if (isEditMode && meal != null && meal.id == mealId) {
+            selectedMealType = meal.mealType
+            foodName = meal.foodName
+            gramsText = formatNumberInput(meal.grams)
+            caloriesText = formatNumberInput(meal.calories)
+            proteinsText = formatNumberInput(meal.proteins)
+            carbsText = formatNumberInput(meal.carbs)
+            fatText = formatNumberInput(meal.fat)
+        }
+    }
+
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scrollState = rememberScrollState()
 
@@ -109,7 +156,7 @@ fun AddMealScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Ajouter un aliment",
+                        text = if (isEditMode) "Modifier l'aliment" else "Ajouter un aliment",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -135,6 +182,31 @@ fun AddMealScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Indication claire de la date cible
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = PrimaryLightContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarToday,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Date : $formattedTargetDate ($effectiveDate)",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = PrimaryGreen
+                    )
+                }
+            }
+
             // Sélection du moment du repas
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -203,9 +275,9 @@ fun AddMealScreen(
                     ) {
                         OutlinedTextField(
                             value = gramsText,
-                            onValueChange = { gramsText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            onValueChange = { gramsText = sanitizeDecimalInput(it) },
                             label = { Text("Portion (g)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp)
@@ -213,9 +285,9 @@ fun AddMealScreen(
 
                         OutlinedTextField(
                             value = caloriesText,
-                            onValueChange = { caloriesText = it.filter { ch -> ch.isDigit() } },
+                            onValueChange = { caloriesText = sanitizeDecimalInput(it) },
                             label = { Text("Calories (kcal)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp)
@@ -246,9 +318,9 @@ fun AddMealScreen(
                     ) {
                         OutlinedTextField(
                             value = proteinsText,
-                            onValueChange = { proteinsText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            onValueChange = { proteinsText = sanitizeDecimalInput(it) },
                             label = { Text("Protéines (g)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
@@ -257,9 +329,9 @@ fun AddMealScreen(
 
                         OutlinedTextField(
                             value = carbsText,
-                            onValueChange = { carbsText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            onValueChange = { carbsText = sanitizeDecimalInput(it) },
                             label = { Text("Glucides (g)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
@@ -268,13 +340,38 @@ fun AddMealScreen(
 
                         OutlinedTextField(
                             value = fatText,
-                            onValueChange = { fatText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            onValueChange = { fatText = sanitizeDecimalInput(it) },
                             label = { Text("Lipides (g)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MacroFat)
+                        )
+                    }
+
+                    val p = proteinsText.toDoubleOrNull() ?: 0.0
+                    val c = carbsText.toDoubleOrNull() ?: 0.0
+                    val f = fatText.toDoubleOrNull() ?: 0.0
+                    val atwaterKcal = (p * 4.0) + (c * 4.0) + (f * 9.0)
+
+                    OutlinedButton(
+                        onClick = { caloriesText = formatNumberInput(atwaterKcal) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Calculer calories (P×4 + G×4 + L×9 = ${formatNumberInput(atwaterKcal)} kcal)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrimaryGreen
                         )
                     }
                 }
@@ -303,17 +400,32 @@ fun AddMealScreen(
                     val carbs = carbsText.toDoubleOrNull() ?: 0.0
                     val fat = fatText.toDoubleOrNull() ?: 0.0
 
-                    onAddCustomMeal(
-                        foodName.trim(),
-                        selectedMealType,
-                        grams,
-                        calories,
-                        proteins,
-                        carbs,
-                        fat,
-                        effectiveDate,
-                        onNavigateBack
-                    )
+                    if (mealId != null && mealId > 0L) {
+                        onUpdateCustomMeal(
+                            mealId,
+                            foodName.trim(),
+                            selectedMealType,
+                            grams,
+                            calories,
+                            proteins,
+                            carbs,
+                            fat,
+                            effectiveDate,
+                            onNavigateBack
+                        )
+                    } else {
+                        onAddCustomMeal(
+                            foodName.trim(),
+                            selectedMealType,
+                            grams,
+                            calories,
+                            proteins,
+                            carbs,
+                            fat,
+                            effectiveDate,
+                            onNavigateBack
+                        )
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -324,10 +436,32 @@ fun AddMealScreen(
                 Icon(imageVector = Icons.Default.Check, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Enregistrer dans le journal",
+                    text = if (isEditMode) "Mettre à jour le repas" else "Enregistrer dans le journal",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
         }
+    }
+}
+
+private fun formatNumberInput(value: Double): String {
+    val rounded = Math.round(value * 10.0) / 10.0
+    return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
+}
+
+private fun formatFrenchDisplayDate(dateStr: String): String {
+    return try {
+        val sdfInput = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val todayStr = sdfInput.format(Date())
+        if (dateStr == todayStr) {
+            "Aujourd'hui"
+        } else {
+            val sdfOutput = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
+            sdfInput.parse(dateStr)?.let {
+                sdfOutput.format(it).replaceFirstChar { ch -> ch.uppercase() }
+            } ?: dateStr
+        }
+    } catch (_: Exception) {
+        dateStr
     }
 }

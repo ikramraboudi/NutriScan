@@ -11,6 +11,7 @@ import com.example.nutriscan.data.repositories.models.NutritionGoalData
 data class NutritionGoalEntity(
     @PrimaryKey
     val id: Int = 1, // Profil unique utilisateur
+    val userName: String = "Utilisateur NutriScan",
     val dailyCalories: Int = 2000,
     val dailyProteinsGrams: Int = 130,
     val dailyCarbsGrams: Int = 220,
@@ -29,6 +30,7 @@ data class NutritionGoalEntity(
 fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
     return NutritionGoalData(
         id = id,
+        userName = userName,
         dailyCalories = dailyCalories,
         dailyProteinsGrams = dailyProteinsGrams,
         dailyCarbsGrams = dailyCarbsGrams,
@@ -48,6 +50,7 @@ fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
 fun NutritionGoalData.toNutritionGoalEntity(): NutritionGoalEntity {
     return NutritionGoalEntity(
         id = id,
+        userName = userName,
         dailyCalories = dailyCalories,
         dailyProteinsGrams = dailyProteinsGrams,
         dailyCarbsGrams = dailyCarbsGrams,

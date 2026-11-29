@@ -19,8 +19,14 @@ interface ProductDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertProduct(product: ProductEntity)
 
-    @Query("SELECT * FROM products ORDER BY scannedAt DESC")
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertProductsIfAbsent(products: List<ProductEntity>)
+
+    @Query("SELECT * FROM products WHERE isScanned = 1 ORDER BY scannedAt DESC")
     fun observeScanHistory(): Flow<List<ProductEntity>>
+
+    @Query("SELECT * FROM products WHERE name LIKE '%' || :query || '%' OR brands LIKE '%' || :query || '%' ORDER BY scannedAt DESC LIMIT 30")
+    suspend fun searchLocalProducts(query: String): List<ProductEntity>
 
     @Query("DELETE FROM products WHERE barcode = :barcode")
     suspend fun deleteProduct(barcode: String)

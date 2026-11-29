@@ -43,6 +43,7 @@ class ProfileViewModel @Inject constructor(
                     _state.value = _state.value.copy(
                         isLoading = false,
                         goal = goal,
+                        userName = goal.userName,
                         weightKg = goal.weightKg.toInt().toString(),
                         heightCm = goal.heightCm.toInt().toString(),
                         age = goal.age.toString(),
@@ -67,6 +68,10 @@ class ProfileViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun updateUserName(name: String) {
+        _state.value = _state.value.copy(userName = name)
     }
 
     fun updateWeight(weight: String) {
@@ -120,11 +125,51 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun toggleNotifications(enabled: Boolean) {
-        _state.value = _state.value.copy(notificationsEnabled = enabled)
+        val baseGoal = _state.value.goal ?: buildGoalFromState()
+        val updatedGoal = baseGoal.copy(notificationsEnabled = enabled)
+        _state.value = _state.value.copy(
+            notificationsEnabled = enabled,
+            goal = updatedGoal
+        )
+        persistPreferences(updatedGoal)
     }
 
     fun toggleDarkMode(enabled: Boolean) {
-        _state.value = _state.value.copy(darkModeEnabled = enabled)
+        val baseGoal = _state.value.goal ?: buildGoalFromState()
+        val updatedGoal = baseGoal.copy(darkModeEnabled = enabled)
+        _state.value = _state.value.copy(
+            darkModeEnabled = enabled,
+            goal = updatedGoal
+        )
+        persistPreferences(updatedGoal)
+    }
+
+    private fun persistPreferences(goalToSave: NutritionGoal) {
+        saveNutritionGoalUseCase(goalToSave).onEach { result ->
+            if (result is Resource.Error) {
+                _state.value = _state.value.copy(error = result.message)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun buildGoalFromState(): NutritionGoal {
+        return NutritionGoal(
+            id = 1,
+            userName = _state.value.userName.trim().ifBlank { "Utilisateur NutriScan" },
+            dailyCalories = _state.value.dailyCalories.toIntOrNull() ?: 2000,
+            dailyProteinsGrams = _state.value.dailyProteins.toIntOrNull() ?: 130,
+            dailyCarbsGrams = _state.value.dailyCarbs.toIntOrNull() ?: 220,
+            dailyFatGrams = _state.value.dailyFat.toIntOrNull() ?: 65,
+            allergies = _state.value.allergies,
+            weightKg = _state.value.weightKg.replace(',', '.').toDoubleOrNull() ?: 70.0,
+            heightCm = _state.value.heightCm.replace(',', '.').toDoubleOrNull() ?: 175.0,
+            age = _state.value.age.toIntOrNull() ?: 25,
+            gender = _state.value.gender,
+            activityLevel = _state.value.activityLevel,
+            goalType = _state.value.goalType,
+            notificationsEnabled = _state.value.notificationsEnabled,
+            darkModeEnabled = _state.value.darkModeEnabled
+        )
     }
 
     /**
@@ -132,8 +177,8 @@ class ProfileViewModel @Inject constructor(
      * des macros selon la formule de Mifflin-St Jeor.
      */
     fun calculateWithMifflinStJeor() {
-        val weight = _state.value.weightKg.toDoubleOrNull() ?: 70.0
-        val height = _state.value.heightCm.toDoubleOrNull() ?: 175.0
+        val weight = _state.value.weightKg.replace(',', '.').toDoubleOrNull() ?: 70.0
+        val height = _state.value.heightCm.replace(',', '.').toDoubleOrNull() ?: 175.0
         val age = _state.value.age.toIntOrNull() ?: 25
 
         val suggestion = suggestNutritionGoalUseCase(
@@ -158,8 +203,8 @@ class ProfileViewModel @Inject constructor(
      * Sauvegarde les objectifs et préférences dans la base locale Room.
      */
     fun saveGoal(onComplete: () -> Unit) {
-        val weight = _state.value.weightKg.toDoubleOrNull() ?: 70.0
-        val height = _state.value.heightCm.toDoubleOrNull() ?: 175.0
+        val weight = _state.value.weightKg.replace(',', '.').toDoubleOrNull() ?: 70.0
+        val height = _state.value.heightCm.replace(',', '.').toDoubleOrNull() ?: 175.0
         val age = _state.value.age.toIntOrNull() ?: 25
         val calories = _state.value.dailyCalories.toIntOrNull() ?: 2000
         val proteins = _state.value.dailyProteins.toIntOrNull() ?: 130
@@ -168,6 +213,7 @@ class ProfileViewModel @Inject constructor(
 
         val goalToSave = NutritionGoal(
             id = 1,
+            userName = _state.value.userName.trim().ifBlank { "Utilisateur NutriScan" },
             dailyCalories = calories,
             dailyProteinsGrams = proteins,
             dailyCarbsGrams = carbs,

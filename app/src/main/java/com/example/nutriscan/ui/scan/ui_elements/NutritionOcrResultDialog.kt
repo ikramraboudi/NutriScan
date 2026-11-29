@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +23,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Nutriments
 import com.example.nutriscan.ui.theme.MacroCarbs
@@ -61,26 +67,39 @@ import com.example.nutriscan.ui.theme.PrimaryGreen
 
 /**
  * Boîte de dialogue affichant les informations extraites par OCR (Text Recognition)
- * d'un tableau nutritionnel pour permettre à l'utilisateur de valider, nommer et enregistrer
+ * d'un tableau nutritionnel pour permettre à l'utilisateur de valider, corriger, nommer et enregistrer
  * l'aliment dans son journal quotidien.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NutritionOcrResultDialog(
     nutriments: Nutriments,
     onDismiss: () -> Unit,
-    onSaveToDiary: (name: String, grams: Double, mealType: MealType) -> Unit,
+    onSaveToDiary: (name: String, grams: Double, mealType: MealType, correctedNutriments: Nutriments) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var foodName by remember { mutableStateOf("Aliment scanné") }
     var selectedGrams by remember { mutableDoubleStateOf(100.0) }
     var selectedMealType by remember { mutableStateOf(MealType.LUNCH) }
+    var isEditingValues by remember { mutableStateOf(false) }
+
+    var calories100gText by remember(nutriments) { mutableStateOf(formatCleanDecimal(nutriments.calories)) }
+    var proteins100gText by remember(nutriments) { mutableStateOf(formatCleanDecimal(nutriments.proteins)) }
+    var carbs100gText by remember(nutriments) { mutableStateOf(formatCleanDecimal(nutriments.carbs)) }
+    var fat100gText by remember(nutriments) { mutableStateOf(formatCleanDecimal(nutriments.fat)) }
+
     val scrollState = rememberScrollState()
 
+    val baseCalories = calories100gText.toDoubleOrNull() ?: 0.0
+    val baseProteins = proteins100gText.toDoubleOrNull() ?: 0.0
+    val baseCarbs = carbs100gText.toDoubleOrNull() ?: 0.0
+    val baseFat = fat100gText.toDoubleOrNull() ?: 0.0
+
     val ratio = selectedGrams / 100.0
-    val calculatedCalories = Math.round(nutriments.calories * ratio)
-    val calculatedProteins = Math.round(nutriments.proteins * ratio * 10.0) / 10.0
-    val calculatedCarbs = Math.round(nutriments.carbs * ratio * 10.0) / 10.0
-    val calculatedFat = Math.round(nutriments.fat * ratio * 10.0) / 10.0
+    val calculatedCalories = Math.round(baseCalories * ratio)
+    val calculatedProteins = Math.round(baseProteins * ratio * 10.0) / 10.0
+    val calculatedCarbs = Math.round(baseCarbs * ratio * 10.0) / 10.0
+    val calculatedFat = Math.round(baseFat * ratio * 10.0) / 10.0
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -223,11 +242,77 @@ fun NutritionOcrResultDialog(
                                 text = "Calories estimées",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
                             )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "$calculatedCalories kcal",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PrimaryDarkGreen
+                                )
+                                IconButton(
+                                    onClick = { isEditingValues = !isEditingValues },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Corriger les valeurs pour 100g",
+                                        tint = PrimaryGreen,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isEditingValues) {
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "$calculatedCalories kcal",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = PrimaryDarkGreen
+                                text = "Corriger les valeurs lues (pour 100g) :",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = calories100gText,
+                                    onValueChange = { calories100gText = sanitizeDecimalInput(it) },
+                                    label = { Text("kcal", fontSize = 11.sp) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = proteins100gText,
+                                    onValueChange = { proteins100gText = sanitizeDecimalInput(it) },
+                                    label = { Text("Prot.", fontSize = 11.sp) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = carbs100gText,
+                                    onValueChange = { carbs100gText = sanitizeDecimalInput(it) },
+                                    label = { Text("Gluc.", fontSize = 11.sp) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = fat100gText,
+                                    onValueChange = { fat100gText = sanitizeDecimalInput(it) },
+                                    label = { Text("Lip.", fontSize = 11.sp) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
 
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -276,27 +361,27 @@ fun NutritionOcrResultDialog(
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    MealType.entries.forEach { mealType ->
+                    listOf(
+                        MealType.BREAKFAST to "Matin",
+                        MealType.LUNCH to "Midi",
+                        MealType.DINNER to "Soir",
+                        MealType.SNACK to "Collation"
+                    ).forEach { (mealType, label) ->
                         val isSelected = selectedMealType == mealType
-                        Surface(
+                        FilterChip(
+                            selected = isSelected,
                             onClick = { selectedMealType = mealType },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) PrimaryGreen else MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = mealType.displayName.take(5),
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            label = { Text(label, fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
+                                selectedLabelColor = PrimaryGreen
                             )
-                        }
+                        )
                     }
                 }
 
@@ -316,7 +401,13 @@ fun NutritionOcrResultDialog(
 
                     Button(
                         onClick = {
-                            onSaveToDiary(foodName, selectedGrams, selectedMealType)
+                            val corrected = nutriments.copy(
+                                calories = baseCalories,
+                                proteins = baseProteins,
+                                carbs = baseCarbs,
+                                fat = baseFat
+                            )
+                            onSaveToDiary(foodName, selectedGrams, selectedMealType, corrected)
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                         modifier = Modifier.weight(1.5f)
@@ -329,6 +420,11 @@ fun NutritionOcrResultDialog(
             }
         }
     }
+}
+
+private fun formatCleanDecimal(value: Double): String {
+    val rounded = Math.round(value * 10.0) / 10.0
+    return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
 }
 
 @Composable

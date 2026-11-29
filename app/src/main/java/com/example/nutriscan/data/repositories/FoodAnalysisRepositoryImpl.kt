@@ -60,6 +60,7 @@ class FoodAnalysisRepositoryImpl @Inject constructor(
             }
         """.trimIndent()
 
+        val mimeType = detectImageMimeType(imageBytes)
         val request = GeminiRequestDto(
             contents = listOf(
                 GeminiContentDto(
@@ -67,7 +68,7 @@ class FoodAnalysisRepositoryImpl @Inject constructor(
                         GeminiPartDto(text = prompt),
                         GeminiPartDto(
                             inline_data = GeminiInlineDataDto(
-                                mime_type = "image/jpeg",
+                                mime_type = mimeType,
                                 data = base64Image
                             )
                         )
@@ -97,5 +98,34 @@ class FoodAnalysisRepositoryImpl @Inject constructor(
             throw IOException("Aucun aliment n'a pu être identifié sur cette photo.")
         }
         return foods
+    }
+
+    companion object {
+        /**
+         * Détecte le vrai type MIME (PNG, WebP ou JPEG) à partir des octets d'en-tête de l'image.
+         */
+        fun detectImageMimeType(bytes: ByteArray): String {
+            if (bytes.size >= 8 &&
+                bytes[0] == 0x89.toByte() &&
+                bytes[1] == 0x50.toByte() &&
+                bytes[2] == 0x4E.toByte() &&
+                bytes[3] == 0x47.toByte()
+            ) {
+                return "image/png"
+            }
+            if (bytes.size >= 12 &&
+                bytes[0] == 0x52.toByte() &&
+                bytes[1] == 0x49.toByte() &&
+                bytes[2] == 0x46.toByte() &&
+                bytes[3] == 0x46.toByte() &&
+                bytes[8] == 0x57.toByte() &&
+                bytes[9] == 0x45.toByte() &&
+                bytes[10] == 0x42.toByte() &&
+                bytes[11] == 0x50.toByte()
+            ) {
+                return "image/webp"
+            }
+            return "image/jpeg"
+        }
     }
 }

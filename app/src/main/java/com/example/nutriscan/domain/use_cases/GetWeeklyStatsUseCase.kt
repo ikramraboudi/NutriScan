@@ -51,6 +51,9 @@ class GetWeeklyStatsUseCase @Inject constructor(
         return entriesFlow.combine(goalFlow) { entriesData, goalData ->
             val entries = entriesData.map { it.toMealEntry() }
             val goalCalories = goalData?.dailyCalories ?: 2000
+            val goalProteins = goalData?.dailyProteinsGrams ?: 130
+            val goalCarbs = goalData?.dailyCarbsGrams ?: 220
+            val goalFat = goalData?.dailyFatGrams ?: 65
 
             val dayStats = last7Dates.mapIndexed { index, date ->
                 val dayEntries = entries.filter { it.date == date }
@@ -95,7 +98,11 @@ class GetWeeklyStatsUseCase @Inject constructor(
                     averageCalories = averageCalories,
                     totalCalories = totalCalories,
                     streakDays = streak,
-                    daysGoalMetCount = daysGoalMetCount
+                    daysGoalMetCount = daysGoalMetCount,
+                    goalCalories = goalCalories,
+                    goalProteins = goalProteins,
+                    goalCarbs = goalCarbs,
+                    goalFat = goalFat
                 )
             )
         }

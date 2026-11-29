@@ -21,7 +21,7 @@ import com.example.nutriscan.data.data_sources.local.dto.ProductEntity
         MealEntryEntity::class,
         NutritionGoalEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

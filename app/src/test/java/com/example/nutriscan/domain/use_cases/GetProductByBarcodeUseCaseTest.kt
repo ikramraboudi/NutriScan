@@ -111,6 +111,7 @@ class GetProductByBarcodeUseCaseTest {
             val third = awaitItem()
             assertTrue(third is Resource.Success)
             assertEquals("Nutella", third.data?.name)
+            assertEquals(GetProductByBarcodeUseCase.CACHE_OFFLINE_MESSAGE, third.message)
 
             awaitComplete()
         }

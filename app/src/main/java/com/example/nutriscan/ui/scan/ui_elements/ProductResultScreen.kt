@@ -66,6 +66,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.ui.components.AlertBanner
@@ -105,7 +106,7 @@ fun ProductResultScreen(
     var showAddToDiaryDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(barcode) {
-        if (state.product?.barcode != barcode && state.scannedBarcode != barcode) {
+        if (state.product?.barcode != barcode) {
             onLoadProduct(barcode)
         }
     }
@@ -183,7 +184,7 @@ fun ProductResultScreen(
                         product = product,
                         allergenAlerts = state.allergenAlerts,
                         alternatives = state.alternatives,
-                        isCachedOffline = state.error != null,
+                        isCachedOffline = state.isProductFromOfflineCache,
                         onAlternativeClick = onNavigateToAlternative
                     )
                 }
@@ -398,13 +399,13 @@ private fun ProductDetailContent(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFE2E8F0))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = "Groupe NOVA $nova",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF1E293B)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -570,9 +571,9 @@ private fun AddToDiaryDialog(
                 // Saisie des grammes
                 OutlinedTextField(
                     value = gramsText,
-                    onValueChange = { gramsText = it.filter { ch -> ch.isDigit() } },
+                    onValueChange = { gramsText = sanitizeDecimalInput(it) },
                     label = { Text("Portion consommée (g)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -587,11 +588,13 @@ private fun AddToDiaryDialog(
             }
         },
         confirmButton = {
+            val validGrams = gramsText.toDoubleOrNull()
             Button(
                 onClick = {
-                    val grams = gramsText.toDoubleOrNull() ?: 100.0
+                    val grams = (validGrams ?: 100.0).coerceAtLeast(0.1)
                     onConfirm(grams, selectedMealType)
                 },
+                enabled = validGrams != null && validGrams > 0.0,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
             ) {
                 Text("Ajouter")

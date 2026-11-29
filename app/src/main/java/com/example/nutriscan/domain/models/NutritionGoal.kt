@@ -5,6 +5,7 @@ package com.example.nutriscan.domain.models
  */
 data class NutritionGoal(
     val id: Int = 1,
+    val userName: String = "Utilisateur NutriScan",
     val dailyCalories: Int = 2000,
     val dailyProteinsGrams: Int = 130,
     val dailyCarbsGrams: Int = 220,

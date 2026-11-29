@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.MealCard
 import com.example.nutriscan.ui.theme.PrimaryGreen
@@ -49,7 +50,8 @@ fun HistoryScreen(
     state: ProgressState,
     onDeleteMeal: (Long) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEditMeal: ((MealEntry) -> Unit)? = null
 ) {
     val entries = state.historyEntries
 
@@ -123,7 +125,8 @@ fun HistoryScreen(
                     items(dayMeals, key = { it.id }) { meal ->
                         MealCard(
                             meal = meal,
-                            onDelete = { onDeleteMeal(meal.id) }
+                            onDelete = { onDeleteMeal(meal.id) },
+                            onEdit = onEditMeal?.let { edit -> { edit(meal) } }
                         )
                     }
                 }

@@ -21,8 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -34,9 +38,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -49,14 +55,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.DetectedFood
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.components.ConfidenceChip
+import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.LoadingView
+import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
 import com.example.nutriscan.ui.theme.MacroProtein
@@ -79,9 +90,12 @@ fun MealResultScreen(
     onLogDetectedMeal: (MealType, String, () -> Unit) -> Unit,
     onNavigateToDiary: () -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onUpdateDetectedFood: (Int, String, Double) -> Unit = { idx, _, g -> onUpdateDetectedFoodGrams(idx, g) },
+    onRemoveDetectedFood: (Int) -> Unit = {}
 ) {
     var selectedMealType by remember { mutableStateOf(MealType.LUNCH) }
+    var editingFoodIndex by remember { mutableStateOf<Int?>(null) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -150,6 +164,13 @@ fun MealResultScreen(
                     ErrorView(
                         message = state.error,
                         onRetry = onNavigateBack
+                    )
+                }
+                state.detectedFoods.isEmpty() -> {
+                    EmptyView(
+                        title = "Aucun aliment conservé",
+                        subtitle = "Prenez une autre photo ou revenez à l'écran précédent.",
+                        icon = Icons.Default.CameraAlt
                     )
                 }
                 state.detectedFoods.isNotEmpty() -> {
@@ -263,7 +284,9 @@ fun MealResultScreen(
                                 food = food,
                                 onGramsChanged = { newGrams ->
                                     onUpdateDetectedFoodGrams(index, newGrams)
-                                }
+                                },
+                                onEditClick = { editingFoodIndex = index },
+                                onDeleteClick = { onRemoveDetectedFood(index) }
                             )
                         }
 
@@ -274,13 +297,30 @@ fun MealResultScreen(
                 }
             }
         }
+
+        val currentIdx = editingFoodIndex
+        val editingFood = if (currentIdx != null && currentIdx in state.detectedFoods.indices) {
+            state.detectedFoods[currentIdx]
+        } else null
+        if (editingFood != null && currentIdx != null) {
+            EditDetectedFoodDialog(
+                food = editingFood,
+                onDismiss = { editingFoodIndex = null },
+                onConfirm = { newName, newGrams ->
+                    onUpdateDetectedFood(currentIdx, newName, newGrams)
+                    editingFoodIndex = null
+                }
+            )
+        }
     }
 }
 
 @Composable
 private fun DetectedFoodItemCard(
     food: DetectedFood,
-    onGramsChanged: (Double) -> Unit
+    onGramsChanged: (Double) -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -299,7 +339,31 @@ private fun DetectedFoodItemCard(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.weight(1f)
                 )
-                ConfidenceChip(confidence = food.confidence)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ConfidenceChip(confidence = food.confidence)
+                    IconButton(
+                        onClick = onEditClick,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Modifier l'aliment",
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onDeleteClick,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Supprimer l'aliment",
+                            tint = AlertRed.copy(alpha = 0.8f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -350,6 +414,63 @@ private fun DetectedFoodItemCard(
             }
         }
     }
+}
+
+@Composable
+private fun EditDetectedFoodDialog(
+    food: DetectedFood,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, grams: Double) -> Unit
+) {
+    var nameText by remember(food) { mutableStateOf(food.name) }
+    var gramsText by remember(food) { mutableStateOf(food.grams.roundToInt().toString()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Modifier l'aliment détecté",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = nameText,
+                    onValueChange = { nameText = it },
+                    label = { Text("Nom de l'aliment") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = gramsText,
+                    onValueChange = { gramsText = sanitizeDecimalInput(it) },
+                    label = { Text("Portion (g)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            val validGrams = gramsText.toDoubleOrNull()
+            Button(
+                onClick = {
+                    val g = (validGrams ?: food.grams).coerceAtLeast(1.0)
+                    onConfirm(nameText.trim().ifBlank { food.name }, g)
+                },
+                enabled = nameText.isNotBlank() && validGrams != null && validGrams > 0.0,
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+            ) {
+                Text("Valider")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Annuler")
+            }
+        }
+    )
 }
 
 @Composable

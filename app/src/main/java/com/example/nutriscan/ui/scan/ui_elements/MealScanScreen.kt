@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.nutriscan.common.compressMealImageUri
 import com.example.nutriscan.ui.theme.DarkScannerBg
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import java.io.File
@@ -100,9 +101,7 @@ fun MealScanScreen(
     ) { uri: Uri? ->
         uri?.let { selectedUri ->
             try {
-                val inputStream = context.contentResolver.openInputStream(selectedUri)
-                val bytes = inputStream?.readBytes() ?: ByteArray(0)
-                inputStream?.close()
+                val bytes = compressMealImageUri(context, selectedUri) ?: ByteArray(0)
                 if (bytes.isNotEmpty()) {
                     onAnalyzeMealPhoto(bytes, selectedUri.toString())
                     onPhotoCaptured()
@@ -281,8 +280,8 @@ fun MealScanScreen(
                                     object : ImageCapture.OnImageSavedCallback {
                                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                                             isCapturing = false
-                                            val bytes = tempFile.readBytes()
                                             val uri = Uri.fromFile(tempFile)
+                                            val bytes = compressMealImageUri(context, uri) ?: tempFile.readBytes()
                                             onAnalyzeMealPhoto(bytes, uri.toString())
                                             onPhotoCaptured()
                                         }

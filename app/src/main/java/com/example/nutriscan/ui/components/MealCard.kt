@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,6 +36,7 @@ import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
 import com.example.nutriscan.ui.theme.MacroProtein
+import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.PrimaryLightContainer
 import kotlin.math.roundToInt
 
@@ -45,7 +47,8 @@ import kotlin.math.roundToInt
 fun MealCard(
     meal: MealEntry,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -119,13 +122,24 @@ fun MealCard(
                 }
             }
 
-            // Bouton de suppression
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Supprimer le repas",
-                    tint = AlertRed.copy(alpha = 0.7f)
-                )
+            // Boutons d'édition et de suppression
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onEdit != null) {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Modifier le repas",
+                            tint = PrimaryGreen
+                        )
+                    }
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = "Supprimer le repas",
+                        tint = AlertRed.copy(alpha = 0.7f)
+                    )
+                }
             }
         }
     }

@@ -3,6 +3,7 @@ package com.example.nutriscan.domain.use_cases
 import com.example.nutriscan.common.Resource
 import com.example.nutriscan.data.repositories.ProductRepository
 import com.example.nutriscan.data.repositories.models.toProduct
+import com.example.nutriscan.domain.models.NutriScore
 import com.example.nutriscan.domain.models.Product
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -18,7 +19,11 @@ class GetAlternativesUseCase @Inject constructor(
     private val calculateHealthScoreUseCase: CalculateHealthScoreUseCase
 ) {
 
-    operator fun invoke(category: String, currentNutriScore: String? = null): Flow<Resource<List<Product>>> = flow {
+    operator fun invoke(
+        category: String,
+        currentNutriScore: String? = null,
+        currentBarcode: String? = null
+    ): Flow<Resource<List<Product>>> = flow {
         if (category.isBlank()) {
             emit(Resource.Success(emptyList()))
             return@flow
@@ -27,11 +32,13 @@ class GetAlternativesUseCase @Inject constructor(
         try {
             emit(Resource.Loading())
 
-            // Cible les grades strictement meilleurs que le grade actuel
-            val targetGrade = when (currentNutriScore?.trim()?.uppercase()) {
+            val normalizedScore = currentNutriScore?.trim()?.uppercase()
+            // Cible les grades strictement meilleurs (ou A pour un produit déjà A)
+            val targetGrade = when (normalizedScore) {
                 "E", "D" -> "a,b,c"
                 "C" -> "a,b"
                 "B" -> "a"
+                "A" -> "a"
                 else -> "a,b"
             }
 
@@ -40,18 +47,23 @@ class GetAlternativesUseCase @Inject constructor(
                 targetGrade = targetGrade
             )
 
-            val alternatives = alternativesData.map { data ->
-                val score = calculateHealthScoreUseCase(
-                    nutriScoreGrade = data.nutriScoreGrade,
-                    novaGroup = data.novaGroup,
-                    calories = data.calories,
-                    sugars = data.sugars,
-                    saturatedFat = data.saturatedFat,
-                    fiber = data.fiber,
-                    proteins = data.proteins
-                )
-                data.toProduct(score)
-            }
+            val alternatives = alternativesData
+                .filter { data -> currentBarcode.isNullOrBlank() || data.barcode != currentBarcode }
+                .map { data ->
+                    val score = calculateHealthScoreUseCase(
+                        nutriScoreGrade = data.nutriScoreGrade,
+                        novaGroup = data.novaGroup,
+                        calories = data.calories,
+                        sugars = data.sugars,
+                        saturatedFat = data.saturatedFat,
+                        fiber = data.fiber,
+                        proteins = data.proteins
+                    )
+                    data.toProduct(score)
+                }
+                .filter { alt ->
+                    normalizedScore != "A" || alt.nutriScore == NutriScore.A
+                }
 
             emit(Resource.Success(alternatives))
         } catch (e: HttpException) {

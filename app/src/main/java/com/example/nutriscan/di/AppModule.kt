@@ -1,5 +1,6 @@
 package com.example.nutriscan.di
 
+import android.app.Application
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.data.data_sources.local.ProductMemoryCache
 import com.example.nutriscan.data.data_sources.local.dao.MealEntryDao
@@ -11,6 +12,8 @@ import com.example.nutriscan.data.repositories.FoodAnalysisRepository
 import com.example.nutriscan.data.repositories.FoodAnalysisRepositoryImpl
 import com.example.nutriscan.data.repositories.GoalRepository
 import com.example.nutriscan.data.repositories.GoalRepositoryImpl
+import com.example.nutriscan.data.repositories.HydrationRepository
+import com.example.nutriscan.data.repositories.HydrationRepositoryImpl
 import com.example.nutriscan.data.repositories.MealRepository
 import com.example.nutriscan.data.repositories.MealRepositoryImpl
 import com.example.nutriscan.data.repositories.ProductRepository
@@ -106,5 +109,13 @@ object AppModule {
         api: FoodRecognitionApi
     ): FoodAnalysisRepository {
         return FoodAnalysisRepositoryImpl(api)
+    }
+
+    @Provides
+    @Singleton
+    fun provideHydrationRepository(
+        app: Application
+    ): HydrationRepository {
+        return HydrationRepositoryImpl(app)
     }
 }

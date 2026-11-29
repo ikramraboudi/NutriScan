@@ -18,14 +18,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.ui.components.AlertBanner
 import com.example.nutriscan.ui.components.AlertType
 import com.example.nutriscan.ui.components.CalorieRing
@@ -58,7 +63,7 @@ import java.util.Locale
 
 /**
  * Écran d'accueil principal (Dashboard) affichant la synthèse calorique, les macros du jour,
- * le suivi de série (streak), les recommandations personnalisées et l'accès rapide au scanner.
+ * le suivi de série (streak), l'hydratation interactive, les recommandations personnalisées et l'accès rapide au scanner.
  */
 @Composable
 fun HomeScreen(
@@ -68,7 +73,9 @@ fun HomeScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToDiary: () -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToMealScan: () -> Unit = {}
+    onNavigateToMealScan: () -> Unit = {},
+    onAddWaterMl: (Int) -> Unit = {},
+    onEditMeal: ((MealEntry) -> Unit)? = null
 ) {
     val summary = state.dailySummary
     val scrollState = rememberScrollState()
@@ -76,6 +83,15 @@ fun HomeScreen(
     val formattedDate = remember {
         val sdf = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
         sdf.format(Date()).replaceFirstChar { it.uppercase() }
+    }
+
+    val greetingTitle = remember(state.userName) {
+        val cleanName = state.userName.trim()
+        if (cleanName.isBlank() || cleanName == "Utilisateur NutriScan") {
+            "Bonjour ! 👋"
+        } else {
+            "Bonjour $cleanName ! 👋"
+        }
     }
 
     Column(
@@ -94,7 +110,7 @@ fun HomeScreen(
         ) {
             Column {
                 Text(
-                    text = "Bonjour ! 👋",
+                    text = greetingTitle,
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -269,6 +285,13 @@ fun HomeScreen(
             }
         }
 
+        // Suivi interactif de l'hydratation
+        HydrationCard(
+            waterMl = state.waterMl,
+            waterGoalMl = state.waterGoalMl,
+            onAddWaterMl = onAddWaterMl
+        )
+
         // Recommandations intelligentes
         if (state.recommendations.isNotEmpty()) {
             Column(
@@ -349,12 +372,140 @@ fun HomeScreen(
                 entries.take(3).forEach { meal ->
                     MealCard(
                         meal = meal,
-                        onDelete = { onDeleteMeal(meal.id) }
+                        onDelete = { onDeleteMeal(meal.id) },
+                        onEdit = onEditMeal?.let { edit -> { edit(meal) } }
                     )
+                }
+                if (entries.size > 3) {
+                    val extraCount = entries.size - 3
+                    TextButton(
+                        onClick = onNavigateToDiary,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text(
+                            text = "et $extraCount autre${if (extraCount > 1) "s" else ""} aliment${if (extraCount > 1) "s" else ""} dans le journal →",
+                            color = PrimaryGreen,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun HydrationCard(
+    waterMl: Int,
+    waterGoalMl: Int,
+    onAddWaterMl: (Int) -> Unit
+) {
+    val progress = if (waterGoalMl > 0) (waterMl.toFloat() / waterGoalMl).coerceIn(0f, 1f) else 0f
+    val waterColor = MacroCarbs
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.WaterDrop,
+                        contentDescription = null,
+                        tint = waterColor,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Hydratation du jour",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Text(
+                    text = "$waterMl / $waterGoalMl ml",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = waterColor
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = waterColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    onClick = { onAddWaterMl(-250) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(imageVector = Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("250 ml", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Surface(
+                    onClick = { onAddWaterMl(250) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = waterColor.copy(alpha = 0.16f),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = waterColor, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("250 ml", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = waterColor)
+                    }
+                }
+                Surface(
+                    onClick = { onAddWaterMl(500) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = waterColor.copy(alpha = 0.24f),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = waterColor, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("500 ml", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = waterColor)
+                    }
+                }
+            }
+        }
     }
 }

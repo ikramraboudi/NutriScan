@@ -61,7 +61,7 @@ class GetProductByBarcodeUseCase @Inject constructor(
                     cachedData.calories, cachedData.sugars,
                     cachedData.saturatedFat, cachedData.fiber, cachedData.proteins
                 )
-                emit(Resource.Success(cachedData.toProduct(score)))
+                emit(Resource.Success(cachedData.toProduct(score), message = CACHE_OFFLINE_MESSAGE))
             } else {
                 emit(Resource.Error(e.localizedMessage ?: "Erreur serveur Open Food Facts (${e.code()})"))
             }
@@ -72,7 +72,7 @@ class GetProductByBarcodeUseCase @Inject constructor(
                     cachedData.calories, cachedData.sugars,
                     cachedData.saturatedFat, cachedData.fiber, cachedData.proteins
                 )
-                emit(Resource.Success(cachedData.toProduct(score)))
+                emit(Resource.Success(cachedData.toProduct(score), message = CACHE_OFFLINE_MESSAGE))
             } else {
                 emit(Resource.Error("Vérifiez votre connexion internet"))
             }
@@ -83,10 +83,14 @@ class GetProductByBarcodeUseCase @Inject constructor(
                     cachedData.calories, cachedData.sugars,
                     cachedData.saturatedFat, cachedData.fiber, cachedData.proteins
                 )
-                emit(Resource.Success(cachedData.toProduct(score)))
+                emit(Resource.Success(cachedData.toProduct(score), message = CACHE_OFFLINE_MESSAGE))
             } else {
                 emit(Resource.Error(e.localizedMessage ?: "Produit introuvable"))
             }
         }
+    }
+
+    companion object {
+        const val CACHE_OFFLINE_MESSAGE = "CACHE_OFFLINE"
     }
 }

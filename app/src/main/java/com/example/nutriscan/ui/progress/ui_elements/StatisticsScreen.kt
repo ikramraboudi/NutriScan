@@ -5,6 +5,7 @@ import com.example.nutriscan.ui.progress.state_holder.ProgressState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,7 @@ import com.example.nutriscan.ui.theme.MacroProtein
 import com.example.nutriscan.ui.theme.PrimaryDarkGreen
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.PrimaryLightContainer
+import com.example.nutriscan.ui.theme.WarningAmber
 import kotlin.math.roundToInt
 
 /**
@@ -151,7 +155,8 @@ fun StatisticsScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     val days = stats?.days ?: emptyList()
-                    CalorieBarChart(days = days)
+                    val goalCalories = stats?.goalCalories ?: 2000
+                    CalorieBarChart(days = days, goalCalories = goalCalories)
                 }
             }
 
@@ -179,19 +184,19 @@ fun StatisticsScreen(
                     MacroBar(
                         name = "Protéines",
                         currentGrams = avgProteins,
-                        goalGrams = 130,
+                        goalGrams = stats?.goalProteins ?: 130,
                         color = MacroProtein
                     )
                     MacroBar(
                         name = "Glucides",
                         currentGrams = avgCarbs,
-                        goalGrams = 220,
+                        goalGrams = stats?.goalCarbs ?: 220,
                         color = MacroCarbs
                     )
                     MacroBar(
                         name = "Lipides",
                         currentGrams = avgFat,
-                        goalGrams = 65,
+                        goalGrams = stats?.goalFat ?: 65,
                         color = MacroFat
                     )
                 }
@@ -305,61 +310,139 @@ private fun MetricCard(
 }
 
 @Composable
-private fun CalorieBarChart(days: List<DayStat>) {
-    val maxCalories = 2800f
+private fun CalorieBarChart(days: List<DayStat>, goalCalories: Int) {
+    val maxDayCalories = (days.maxOfOrNull { it.calories } ?: 0.0).toFloat()
+    val maxScale = maxOf(goalCalories * 1.25f, maxDayCalories * 1.1f, 1500f)
+    val goalFraction = (goalCalories.toFloat() / maxScale).coerceIn(0.05f, 0.95f)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(180.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        days.forEach { day ->
-            val fraction = (day.calories.toFloat() / maxCalories).coerceIn(0.04f, 1f)
-            val animatedFraction by animateFloatAsState(
-                targetValue = fraction,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-                label = "bar_anim"
-            )
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
-                modifier = Modifier.fillMaxHeight()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(176.dp)
+        ) {
+            // Ligne horizontale de référence pour l'objectif calorique (zone de barres = 136dp centrée entre valeurs et labels)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 18.dp, bottom = 22.dp)
+                    .height(136.dp)
             ) {
-                if (day.calories > 0) {
-                    Text(
-                        text = "${day.calories.toInt()}",
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val y = size.height * (1f - goalFraction)
+                    drawLine(
+                        color = PrimaryGreen.copy(alpha = 0.55f),
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .width(26.dp)
-                        .weight(animatedFraction, fill = false)
-                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                        .background(
-                            when {
-                                day.calories == 0.0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                day.isGoalMet -> PrimaryGreen
-                                else -> AlertRed
-                            }
-                        )
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = day.dayLabel.take(1).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
             }
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                days.forEach { day ->
+                    val fraction = (day.calories.toFloat() / maxScale).coerceIn(0.03f, 1f)
+                    val animatedFraction by animateFloatAsState(
+                        targetValue = fraction,
+                        animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
+                        label = "bar_anim"
+                    )
+
+                    val barColor = when {
+                        day.calories == 0.0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        day.isGoalMet -> PrimaryGreen
+                        day.calories > goalCalories * 1.15 -> AlertRed
+                        else -> WarningAmber
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Bottom,
+                                modifier = Modifier.fillMaxHeight()
+                            ) {
+                                Box(
+                                    modifier = Modifier.height(18.dp),
+                                    contentAlignment = Alignment.BottomCenter
+                                ) {
+                                    if (day.calories > 0) {
+                                        Text(
+                                            text = "${day.calories.toInt()}",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    contentAlignment = Alignment.BottomCenter
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(24.dp)
+                                            .fillMaxHeight(animatedFraction)
+                                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                            .background(barColor)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Box(
+                            modifier = Modifier.height(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = day.dayLabel.take(2),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Ligne pointillée : obj. $goalCalories kcal",
+                fontSize = 11.sp,
+                color = PrimaryGreen,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Vert: Cible • Ambre: Bas • Rouge: Surplus",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

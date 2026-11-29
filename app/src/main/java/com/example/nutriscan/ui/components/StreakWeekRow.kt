@@ -33,13 +33,14 @@ import com.example.nutriscan.ui.theme.MacroProtein
 import com.example.nutriscan.ui.theme.PrimaryGreen
 
 data class DayStreakInfo(
-    val dayLetter: String, // "L", "M", "M", "J", "V", "S", "D"
+    val dayLetter: String, // "Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"
     val isCompleted: Boolean,
+    val hasMeals: Boolean = false,
     val isToday: Boolean = false
 )
 
 /**
- * Composant de suivi de la série de jours consécutifs (streak) sur la semaine en cours.
+ * Composant de suivi de la série de jours consécutifs (streak) sur les 7 derniers jours.
  */
 @Composable
 fun StreakWeekRow(
@@ -72,13 +73,13 @@ fun StreakWeekRow(
                     )
                     Spacer(modifier = Modifier.padding(start = 6.dp))
                     Text(
-                        text = "$streakDays jours consécutifs",
+                        text = if (streakDays <= 1) "$streakDays jour consécutif" else "$streakDays jours consécutifs",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = "Cette semaine",
+                    text = "7 derniers jours",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -86,7 +87,7 @@ fun StreakWeekRow(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 7 pastilles pour les jours de la semaine
+            // 7 pastilles pour les 7 derniers jours glissants
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -107,14 +108,17 @@ fun StreakWeekRow(
                             .size(34.dp)
                             .clip(CircleShape)
                             .then(
-                                if (day.isToday && !day.isCompleted) {
-                                    Modifier.border(2.dp, PrimaryGreen, CircleShape)
-                                } else Modifier
+                                when {
+                                    day.isToday && !day.isCompleted -> Modifier.border(2.dp, PrimaryGreen, CircleShape)
+                                    day.hasMeals && !day.isCompleted -> Modifier.border(1.5.dp, PrimaryGreen.copy(alpha = 0.6f), CircleShape)
+                                    else -> Modifier
+                                }
                             )
                             .background(
                                 when {
                                     day.isCompleted -> PrimaryGreen
-                                    day.isToday -> PrimaryGreen.copy(alpha = 0.15f)
+                                    day.hasMeals -> PrimaryGreen.copy(alpha = 0.22f)
+                                    day.isToday -> PrimaryGreen.copy(alpha = 0.12f)
                                     else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 }
                             )
@@ -123,18 +127,36 @@ fun StreakWeekRow(
                             modifier = boxModifier,
                             contentAlignment = Alignment.Center
                         ) {
-                            if (day.isCompleted) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                            when {
+                                day.isCompleted -> {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                day.hasMeals -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(PrimaryGreen)
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "• Repas enregistrés (série)   ✓ Objectif atteint (85–115 %)",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

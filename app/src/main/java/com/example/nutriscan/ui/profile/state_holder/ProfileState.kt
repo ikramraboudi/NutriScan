@@ -8,6 +8,7 @@ import com.example.nutriscan.domain.models.NutritionGoal
 data class ProfileState(
     val isLoading: Boolean = false,
     val goal: NutritionGoal? = null,
+    val userName: String = "Utilisateur NutriScan",
     val weightKg: String = "70",
     val heightCm: String = "175",
     val age: String = "25",

@@ -77,6 +77,7 @@ fun MealEntry.toMealEntryData(): MealEntryData {
 fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
     return NutritionGoal(
         id = id,
+        userName = userName,
         dailyCalories = dailyCalories,
         dailyProteinsGrams = dailyProteinsGrams,
         dailyCarbsGrams = dailyCarbsGrams,
@@ -96,6 +97,7 @@ fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
 fun NutritionGoal.toNutritionGoalData(): NutritionGoalData {
     return NutritionGoalData(
         id = id,
+        userName = userName,
         dailyCalories = dailyCalories,
         dailyProteinsGrams = dailyProteinsGrams,
         dailyCarbsGrams = dailyCarbsGrams,

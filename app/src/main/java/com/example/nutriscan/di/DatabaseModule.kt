@@ -2,6 +2,8 @@ package com.example.nutriscan.di
 
 import android.app.Application
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.data.data_sources.local.NutriScanLocalDB
 import com.example.nutriscan.data.data_sources.local.ProductMemoryCache
@@ -21,6 +23,17 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
+    private val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE nutrition_goals ADD COLUMN userName TEXT NOT NULL DEFAULT 'Utilisateur NutriScan'"
+            )
+            db.execSQL(
+                "ALTER TABLE products ADD COLUMN isScanned INTEGER NOT NULL DEFAULT 1"
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(app: Application): NutriScanLocalDB {
@@ -28,7 +41,8 @@ object DatabaseModule {
             app,
             NutriScanLocalDB::class.java,
             Constants.DATABASE_NAME
-        ).fallbackToDestructiveMigration()
+        ).addMigrations(MIGRATION_1_2)
+            .fallbackToDestructiveMigration()
             .build()
     }
 

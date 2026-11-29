@@ -50,7 +50,7 @@ class ProductRepositoryImpl @Inject constructor(
         val freshData = productDto.toProductData()
 
         // Room est la source unique de vérité : on écrit dans Room puis on relit
-        productDao.insertProduct(freshData.toProductEntity())
+        productDao.insertProduct(freshData.toProductEntity(isScanned = true))
         val persisted = productDao.getProductByBarcode(barcode)?.toProductData() ?: freshData
 
         // Mise à jour du cache mémoire
@@ -60,16 +60,39 @@ class ProductRepositoryImpl @Inject constructor(
     }
 
     override suspend fun searchProducts(query: String): List<ProductData> {
-        val response = api.searchProducts(searchTerms = query)
-        val products = response.products?.map { it.toProductData() } ?: emptyList()
+        return try {
+            val response = api.searchProducts(searchTerms = query)
+            val products = response.products?.map { it.toProductData() } ?: emptyList()
 
-        // Mise en cache mémoire des résultats pour navigation rapide
-        products.forEach { product ->
-            if (product.barcode.isNotBlank()) {
-                memoryCache.put(product.barcode, product)
+            // Persistance sur disque des résultats de recherche (sans polluer l'historique des scans)
+            val validEntities = products
+                .filter { it.barcode.isNotBlank() }
+                .map { it.toProductEntity(isScanned = false) }
+            if (validEntities.isNotEmpty()) {
+                productDao.insertProductsIfAbsent(validEntities)
+            }
+
+            // Mise en cache mémoire des résultats pour navigation rapide
+            products.forEach { product ->
+                if (product.barcode.isNotBlank()) {
+                    memoryCache.put(product.barcode, product)
+                }
+            }
+            products
+        } catch (e: IOException) {
+            // Fallback hors-ligne sur les produits déjà stockés dans Room
+            val localMatches = productDao.searchLocalProducts(query).map { it.toProductData() }
+            if (localMatches.isNotEmpty()) {
+                localMatches.forEach { product ->
+                    if (product.barcode.isNotBlank()) {
+                        memoryCache.put(product.barcode, product)
+                    }
+                }
+                localMatches
+            } else {
+                throw e
             }
         }
-        return products
     }
 
     override suspend fun getAlternatives(category: String, targetGrade: String?): List<ProductData> {

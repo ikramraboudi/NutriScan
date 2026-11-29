@@ -38,6 +38,10 @@ class MealRepositoryImpl @Inject constructor(
         return mealEntryDao.insertMealEntry(entry.toMealEntryEntity())
     }
 
+    override suspend fun getEntryById(id: Long): MealEntryData? {
+        return mealEntryDao.getMealEntryById(id)?.toMealEntryData()
+    }
+
     override suspend fun deleteEntry(id: Long) {
         mealEntryDao.deleteMealEntry(id)
     }

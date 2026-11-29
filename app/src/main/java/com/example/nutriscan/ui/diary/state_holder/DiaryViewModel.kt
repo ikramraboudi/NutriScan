@@ -10,12 +10,18 @@ import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.use_cases.AddMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.DeleteMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.GetDailySummaryUseCase
+import com.example.nutriscan.domain.use_cases.GetMealEntryByIdUseCase
+import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.GetRecommendationsUseCase
 import com.example.nutriscan.domain.use_cases.GetWeeklyStatsUseCase
+import com.example.nutriscan.domain.use_cases.ObserveWaterIntakeUseCase
+import com.example.nutriscan.domain.use_cases.UpdateWaterIntakeUseCase
 import com.example.nutriscan.ui.components.DayStreakInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -32,15 +38,59 @@ class DiaryViewModel @Inject constructor(
     private val addMealEntryUseCase: AddMealEntryUseCase,
     private val deleteMealEntryUseCase: DeleteMealEntryUseCase,
     private val getRecommendationsUseCase: GetRecommendationsUseCase,
-    private val getWeeklyStatsUseCase: GetWeeklyStatsUseCase
+    private val getWeeklyStatsUseCase: GetWeeklyStatsUseCase,
+    private val getNutritionGoalUseCase: GetNutritionGoalUseCase,
+    private val getMealEntryByIdUseCase: GetMealEntryByIdUseCase,
+    private val observeWaterIntakeUseCase: ObserveWaterIntakeUseCase,
+    private val updateWaterIntakeUseCase: UpdateWaterIntakeUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(DiaryState())
     val state: State<DiaryState> = _state
 
+    private var summaryJob: Job? = null
+    private var recommendationsJob: Job? = null
+
     init {
+        observeUserGoal()
+        observeTodayWater()
         observeDailyData(_state.value.selectedDate)
         observeWeeklyStats()
+    }
+
+    private fun observeUserGoal() {
+        getNutritionGoalUseCase().onEach { result ->
+            if (result is Resource.Success) {
+                _state.value = _state.value.copy(
+                    userName = result.data?.userName ?: "Utilisateur NutriScan"
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun observeTodayWater() {
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        observeWaterIntakeUseCase(todayStr).onEach { ml ->
+            _state.value = _state.value.copy(waterMl = ml)
+        }.launchIn(viewModelScope)
+    }
+
+    fun addWaterMl(deltaMl: Int) {
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        viewModelScope.launch {
+            updateWaterIntakeUseCase(todayStr, deltaMl)
+        }
+    }
+
+    fun loadMealForEdit(mealId: Long?) {
+        if (mealId == null || mealId <= 0L) {
+            _state.value = _state.value.copy(editingMeal = null)
+            return
+        }
+        viewModelScope.launch {
+            val existing = getMealEntryByIdUseCase(mealId)
+            _state.value = _state.value.copy(editingMeal = existing)
+        }
     }
 
     /**
@@ -109,6 +159,43 @@ class DiaryViewModel @Inject constructor(
     }
 
     /**
+     * Met à jour une entrée de repas existante dans le journal.
+     */
+    fun updateCustomMeal(
+        mealId: Long,
+        foodName: String,
+        mealType: MealType,
+        grams: Double,
+        calories: Double,
+        proteins: Double,
+        carbs: Double,
+        fat: Double,
+        date: String,
+        onComplete: () -> Unit
+    ) {
+        val existing = _state.value.editingMeal
+        val entry = MealEntry(
+            id = mealId,
+            foodName = foodName,
+            mealType = mealType,
+            grams = grams,
+            calories = calories,
+            proteins = proteins,
+            carbs = carbs,
+            fat = fat,
+            date = date,
+            timestamp = existing?.timestamp ?: System.currentTimeMillis(),
+            imageUrl = existing?.imageUrl
+        )
+        addMealEntryUseCase(entry).onEach { result ->
+            if (result is Resource.Success) {
+                _state.value = _state.value.copy(editingMeal = null)
+                onComplete()
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
      * Supprime une entrée de repas du journal.
      */
     fun deleteMeal(mealId: Long) {
@@ -120,8 +207,9 @@ class DiaryViewModel @Inject constructor(
     }
 
     private fun observeDailyData(date: String) {
+        summaryJob?.cancel()
         // 1. Observation du résumé nutritionnel (repas + objectifs)
-        getDailySummaryUseCase(date).onEach { result ->
+        summaryJob = getDailySummaryUseCase(date).onEach { result ->
             when (result) {
                 is Resource.Loading -> {
                     _state.value = _state.value.copy(
@@ -145,8 +233,9 @@ class DiaryViewModel @Inject constructor(
             }
         }.launchIn(viewModelScope)
 
+        recommendationsJob?.cancel()
         // 2. Observation des recommandations intelligentes
-        getRecommendationsUseCase(date).onEach { result ->
+        recommendationsJob = getRecommendationsUseCase(date).onEach { result ->
             if (result is Resource.Success) {
                 _state.value = _state.value.copy(
                     recommendations = result.data ?: emptyList()
@@ -163,8 +252,9 @@ class DiaryViewModel @Inject constructor(
                 val stats = result.data
                 val streakInfoList = stats?.days?.map { day ->
                     DayStreakInfo(
-                        dayLetter = day.dayLabel.take(1).uppercase(),
+                        dayLetter = day.dayLabel.take(2),
                         isCompleted = day.isGoalMet,
+                        hasMeals = day.calories > 0,
                         isToday = day.date == todayStr
                     )
                 } ?: emptyList()

@@ -30,7 +30,8 @@ data class ProductEntity(
     val saturatedFat: Double,
     val fiber: Double,
     val salt: Double,
-    val scannedAt: Long = System.currentTimeMillis()
+    val scannedAt: Long = System.currentTimeMillis(),
+    val isScanned: Boolean = true
 )
 
 /**
@@ -64,7 +65,10 @@ fun ProductEntity.toProductData(): ProductData {
 /**
  * Mappe le modèle de repository ProductData vers l'entité locale Room pour persistance.
  */
-fun ProductData.toProductEntity(scannedAt: Long = System.currentTimeMillis()): ProductEntity {
+fun ProductData.toProductEntity(
+    scannedAt: Long = System.currentTimeMillis(),
+    isScanned: Boolean = true
+): ProductEntity {
     return ProductEntity(
         barcode = barcode,
         name = name,
@@ -86,6 +90,7 @@ fun ProductData.toProductEntity(scannedAt: Long = System.currentTimeMillis()): P
         saturatedFat = saturatedFat,
         fiber = fiber,
         salt = salt,
-        scannedAt = scannedAt
+        scannedAt = scannedAt,
+        isScanned = isScanned
     )
 }

@@ -2,11 +2,18 @@ package com.example.nutriscan.ui.profile.ui_elements
 
 import com.example.nutriscan.ui.profile.state_holder.ProfileState
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,13 +49,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.example.nutriscan.common.MealReminderScheduler
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedBackground
@@ -64,7 +75,7 @@ import java.util.Locale
  * Écran de profil utilisateur affichant la fiche biométrique, les objectifs nutritionnels,
  * les allergènes surveillés et les paramètres de l'application.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     state: ProfileState,
@@ -73,8 +84,36 @@ fun ProfileScreen(
     onNavigateToGoalEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val goal = state.goal ?: NutritionGoal()
     val scrollState = rememberScrollState()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            onToggleNotifications(true)
+            MealReminderScheduler.scheduleDailyReminders(context)
+        } else {
+            onToggleNotifications(false)
+            MealReminderScheduler.cancelDailyReminders(context)
+        }
+    }
+
+    LaunchedEffect(state.notificationsEnabled) {
+        if (state.notificationsEnabled) {
+            val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            if (hasPermission) {
+                MealReminderScheduler.scheduleDailyReminders(context)
+            }
+        } else {
+            MealReminderScheduler.cancelDailyReminders(context)
+        }
+    }
 
     // Calcul de l'IMC (Indice de Masse Corporelle)
     val heightMeters = (goal.heightCm / 100.0).coerceAtLeast(0.5)
@@ -141,7 +180,7 @@ fun ProfileScreen(
 
                         Column {
                             Text(
-                                text = "Utilisateur NutriScan",
+                                text = goal.userName.ifBlank { "Utilisateur NutriScan" },
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
@@ -248,9 +287,10 @@ fun ProfileScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             goal.allergies.forEach { allergy ->
                                 Box(
@@ -298,7 +338,24 @@ fun ProfileScreen(
                         }
                         Switch(
                             checked = state.notificationsEnabled,
-                            onCheckedChange = onToggleNotifications,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.POST_NOTIFICATIONS
+                                        ) != PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        onToggleNotifications(true)
+                                        MealReminderScheduler.scheduleDailyReminders(context)
+                                    }
+                                } else {
+                                    onToggleNotifications(false)
+                                    MealReminderScheduler.cancelDailyReminders(context)
+                                }
+                            },
                             colors = SwitchDefaults.colors(checkedThumbColor = PrimaryGreen)
                         )
                     }
