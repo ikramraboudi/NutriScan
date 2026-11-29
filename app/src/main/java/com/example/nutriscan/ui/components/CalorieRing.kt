@@ -2,6 +2,7 @@ package com.example.nutriscan.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,12 @@ fun CalorieRing(
     )
 
     val remainingCalories = (goalCalories - consumedCalories).roundToInt().coerceAtLeast(0)
+    val overCalories = (consumedCalories - goalCalories).roundToInt().coerceAtLeast(0)
+    val animatedDisplayValue by animateIntAsState(
+        targetValue = if (isOverGoal) overCalories else remainingCalories,
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "calorie_number"
+    )
 
     Box(
         contentAlignment = Alignment.Center,
@@ -82,7 +89,7 @@ fun CalorieRing(
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = if (isOverGoal) "+${(consumedCalories - goalCalories).roundToInt()}" else "$remainingCalories",
+                text = if (isOverGoal) "+$animatedDisplayValue" else "$animatedDisplayValue",
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 32.sp

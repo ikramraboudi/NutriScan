@@ -272,4 +272,19 @@
     <string name="retake_photo">إعادة التصوير</string>
     <string name="food_name_label">اسم الطعام</string>
     <string name="detected_foods_tap_hint">اضغط على علامة أو عنصر للتعديل</string>
+    <string name="home_consumed_badge">المستهلك: %1$d سعرة</string>
+    <string name="tip_status_good">ممتاز</string>
+    <string name="tip_status_attention">انتبه</string>
+    <string name="tip_category_macros">المغذيات</string>
+    <string name="tip_category_calories">السعرات</string>
+    <string name="tip_category_hydration">الترطيب</string>
+    <string name="tip_category_health">الحساسية</string>
+    <string name="tip_action_add_water">+250 مل ماء</string>
+    <string name="tip_action_explore_foods">ابحث عن طعام</string>
+    <string name="diary_balance_title">توازن اليوم</string>
+    <string name="diary_balance_in_zone">ضمن النطاق المستهدف (85–115٪)</string>
+    <string name="diary_balance_building">التقدم اليومي (%1$d٪)</string>
+    <string name="diary_balance_over">تجاوز الهدف (%1$d٪)</string>
+    <string name="diary_meal_count_single">عنصر واحد</string>
+    <string name="diary_meal_count_plural">%1$d عناصر</string>
 </resources>

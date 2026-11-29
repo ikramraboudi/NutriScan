@@ -272,4 +272,19 @@
     <string name="retake_photo">Retake</string>
     <string name="food_name_label">Food name</string>
     <string name="detected_foods_tap_hint">Tap a tag or food item to adjust</string>
+    <string name="home_consumed_badge">Consumed: %1$d kcal</string>
+    <string name="tip_status_good">On track</string>
+    <string name="tip_status_attention">Attention</string>
+    <string name="tip_category_macros">Macros</string>
+    <string name="tip_category_calories">Calories</string>
+    <string name="tip_category_hydration">Hydration</string>
+    <string name="tip_category_health">Allergens</string>
+    <string name="tip_action_add_water">+250 ml water</string>
+    <string name="tip_action_explore_foods">Find a food</string>
+    <string name="diary_balance_title">Daily balance</string>
+    <string name="diary_balance_in_zone">On target (85–115%)</string>
+    <string name="diary_balance_building">Daily intake (%1$d%%)</string>
+    <string name="diary_balance_over">Above goal (%1$d%%)</string>
+    <string name="diary_meal_count_single">1 item</string>
+    <string name="diary_meal_count_plural">%1$d items</string>
 </resources>

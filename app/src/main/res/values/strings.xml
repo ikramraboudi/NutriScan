@@ -272,4 +272,19 @@
     <string name="retake_photo">Reprendre</string>
     <string name="food_name_label">Nom de l\'aliment</string>
     <string name="detected_foods_tap_hint">Touchez un repère ou un aliment pour l\'ajuster</string>
+    <string name="home_consumed_badge">Consommé : %1$d kcal</string>
+    <string name="tip_status_good">Optimal</string>
+    <string name="tip_status_attention">À surveiller</string>
+    <string name="tip_category_macros">Macros</string>
+    <string name="tip_category_calories">Calories</string>
+    <string name="tip_category_hydration">Hydratation</string>
+    <string name="tip_category_health">Allergènes</string>
+    <string name="tip_action_add_water">+250 ml d\'eau</string>
+    <string name="tip_action_explore_foods">Trouver un aliment</string>
+    <string name="diary_balance_title">Équilibre du jour</string>
+    <string name="diary_balance_in_zone">Dans la zone cible (85–115 %)</string>
+    <string name="diary_balance_building">Apport en progression (%1$d %%)</string>
+    <string name="diary_balance_over">Objectif dépassé (%1$d %%)</string>
+    <string name="diary_meal_count_single">1 aliment</string>
+    <string name="diary_meal_count_plural">%1$d aliments</string>
 </resources>
