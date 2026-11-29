@@ -245,4 +245,17 @@
     <string name="logout_button">Se déconnecter</string>
     <string name="logout_confirm_title">Se déconnecter ?</string>
     <string name="logout_confirm_message">Votre session sera fermée. Toutes vos données personnelles restent sauvegardées pour votre prochaine connexion.</string>
+    <string name="activity_stats_title">Statistiques d\'activité</string>
+    <string name="activity_stats_subtitle">Basé sur votre niveau d\'activité du profil</string>
+    <string name="activity_burn_label">Activité</string>
+    <string name="activity_tdee_label">Dépense (TDEE)</string>
+    <string name="activity_bmr_label">Repos (BMR)</string>
+    <string name="activity_curve_low">Faible</string>
+    <string name="activity_curve_moderate">Modéré</string>
+    <string name="activity_curve_intense">Intense</string>
+    <string name="activity_advice_practice_sport">Pratiquer plus d\'activités sportives</string>
+    <string name="activity_advice_walk_more">Ajoutez 20 min de marche active par jour</string>
+    <string name="activity_advice_keep_pace">Maintenez ce bon rythme d\'activité !</string>
+    <string name="activity_advice_moderate_boost">Intensifiez légèrement vos séances cardio</string>
+    <string name="activity_advice_excellent">Excellente dépense, pensez à la récupération</string>
 </resources>

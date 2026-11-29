@@ -245,4 +245,17 @@
     <string name="logout_button">Sign out</string>
     <string name="logout_confirm_title">Sign out?</string>
     <string name="logout_confirm_message">Your session will be closed. All your personal data remains saved for your next sign in.</string>
+    <string name="activity_stats_title">Activity Statistics</string>
+    <string name="activity_stats_subtitle">Linked to your profile activity level</string>
+    <string name="activity_burn_label">Activity</string>
+    <string name="activity_tdee_label">Total Burn (TDEE)</string>
+    <string name="activity_bmr_label">Rest (BMR)</string>
+    <string name="activity_curve_low">Low</string>
+    <string name="activity_curve_moderate">Moderate</string>
+    <string name="activity_curve_intense">Intense</string>
+    <string name="activity_advice_practice_sport">Do more physical sports activities</string>
+    <string name="activity_advice_walk_more">Add 20 min of brisk walking daily</string>
+    <string name="activity_advice_keep_pace">Keep up this healthy activity pace!</string>
+    <string name="activity_advice_moderate_boost">Slightly boost your cardio sessions</string>
+    <string name="activity_advice_excellent">Great energy burn, prioritize recovery</string>
 </resources>

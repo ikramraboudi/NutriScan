@@ -39,3 +39,18 @@ fun shortDayAbbreviation(rawDayLabel: String): String {
     }
     return trimmed.take(2)
 }
+
+/**
+ * Traduit le code de niveau d'activité physique vers son libellé localisé.
+ */
+@Composable
+fun localizedActivityLabel(activityCode: String): String {
+    return when (activityCode.trim().uppercase()) {
+        "SEDENTARY", "SÉDENTAIRE" -> stringResource(R.string.activity_sedentary)
+        "LIGHT", "LÉGER" -> stringResource(R.string.activity_light)
+        "MODERATE", "MODÉRÉ" -> stringResource(R.string.activity_moderate)
+        "VERY_ACTIVE", "TRÈS ACTIF", "INTENSE" -> stringResource(R.string.activity_very_active)
+        "EXTRA_ACTIVE" -> stringResource(R.string.activity_extra_active)
+        else -> stringResource(R.string.activity_moderate)
+    }
+}

@@ -4,7 +4,10 @@ import com.example.nutriscan.common.Resource
 import com.example.nutriscan.data.repositories.GoalRepository
 import com.example.nutriscan.data.repositories.MealRepository
 import com.example.nutriscan.data.repositories.models.toMealEntry
+import com.example.nutriscan.data.repositories.models.toNutritionGoal
+import com.example.nutriscan.domain.models.ActivityAdviceType
 import com.example.nutriscan.domain.models.DayStat
+import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.domain.models.WeeklyStats
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -12,6 +15,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * Use case calculant les statistiques hebdomadaires, le respect des objectifs et la série de jours consécutifs (streak).
@@ -50,10 +54,11 @@ class GetWeeklyStatsUseCase @Inject constructor(
 
         return entriesFlow.combine(goalFlow) { entriesData, goalData ->
             val entries = entriesData.map { it.toMealEntry() }
-            val goalCalories = goalData?.dailyCalories ?: 2000
-            val goalProteins = goalData?.dailyProteinsGrams ?: 130
-            val goalCarbs = goalData?.dailyCarbsGrams ?: 220
-            val goalFat = goalData?.dailyFatGrams ?: 65
+            val profile = goalData?.toNutritionGoal() ?: NutritionGoal()
+            val goalCalories = profile.dailyCalories
+            val goalProteins = profile.dailyProteinsGrams
+            val goalCarbs = profile.dailyCarbsGrams
+            val goalFat = profile.dailyFatGrams
 
             val dayStats = last7Dates.mapIndexed { index, date ->
                 val dayEntries = entries.filter { it.date == date }
@@ -92,6 +97,25 @@ class GetWeeklyStatsUseCase @Inject constructor(
                 }
             }
 
+            val activityCode = SuggestNutritionGoalUseCase.normalizeActivityLevel(profile.activityLevel)
+            val bmr = SuggestNutritionGoalUseCase.calculateBmr(
+                weightKg = profile.weightKg,
+                heightCm = profile.heightCm,
+                age = profile.age,
+                gender = profile.gender
+            )
+            val tdee = bmr * SuggestNutritionGoalUseCase.activityMultiplier(activityCode)
+            val estimatedBmr = bmr.roundToInt().coerceAtLeast(0)
+            val estimatedTdee = tdee.roundToInt().coerceAtLeast(estimatedBmr)
+            val estimatedActivityBurn = (estimatedTdee - estimatedBmr).coerceAtLeast(0)
+            val calorieBalance = if (daysWithMeals > 0) (averageCalories - tdee).roundToInt() else 0
+            val adviceType = resolveActivityAdvice(
+                activityLevelCode = activityCode,
+                averageCalories = averageCalories,
+                tdee = tdee,
+                hasLoggedMeals = daysWithMeals > 0
+            )
+
             Resource.Success(
                 WeeklyStats(
                     days = dayStats,
@@ -102,9 +126,35 @@ class GetWeeklyStatsUseCase @Inject constructor(
                     goalCalories = goalCalories,
                     goalProteins = goalProteins,
                     goalCarbs = goalCarbs,
-                    goalFat = goalFat
+                    goalFat = goalFat,
+                    activityLevelCode = activityCode,
+                    estimatedBmr = estimatedBmr,
+                    estimatedTdee = estimatedTdee,
+                    estimatedActivityBurn = estimatedActivityBurn,
+                    calorieBalance = calorieBalance,
+                    activityAdviceType = adviceType
                 )
             )
+        }
+    }
+
+    private fun resolveActivityAdvice(
+        activityLevelCode: String,
+        averageCalories: Double,
+        tdee: Double,
+        hasLoggedMeals: Boolean
+    ): ActivityAdviceType {
+        return when (activityLevelCode) {
+            "SEDENTARY" -> ActivityAdviceType.PRACTICE_SPORT
+            "LIGHT" -> ActivityAdviceType.WALK_MORE
+            "MODERATE" -> {
+                if (hasLoggedMeals && averageCalories > tdee * 1.15) {
+                    ActivityAdviceType.MODERATE_BOOST
+                } else {
+                    ActivityAdviceType.KEEP_GOOD_PACE
+                }
+            }
+            else -> ActivityAdviceType.EXCELLENT_MOMENTUM
         }
     }
 }

@@ -245,4 +245,17 @@
     <string name="logout_button">تسجيل الخروج</string>
     <string name="logout_confirm_title">تسجيل الخروج؟</string>
     <string name="logout_confirm_message">سيتم إغلاق جلستك الحالية مع الاحتفاظ بجميع بياناتك الشخصية بأمان لتسجيل الدخول القادم.</string>
+    <string name="activity_stats_title">إحصائيات النشاط</string>
+    <string name="activity_stats_subtitle">مرتبط بمستوى نشاطك في الملف الشخصي</string>
+    <string name="activity_burn_label">النشاط</string>
+    <string name="activity_tdee_label">الحرق اليومي</string>
+    <string name="activity_bmr_label">الأيض الأساسي</string>
+    <string name="activity_curve_low">منخفض</string>
+    <string name="activity_curve_moderate">معتدل</string>
+    <string name="activity_curve_intense">مرتفع</string>
+    <string name="activity_advice_practice_sport">مارس المزيد من الأنشطة الرياضية</string>
+    <string name="activity_advice_walk_more">أضف ٢٠ دقيقة مشي نشط يومياً</string>
+    <string name="activity_advice_keep_pace">حافظ على هذا الإيقاع الجيد للنشاط!</string>
+    <string name="activity_advice_moderate_boost">زِد وتيرة تمارين الكارديو قليلاً</string>
+    <string name="activity_advice_excellent">نشاط ممتاز، اهتم بالتعافي والترطيب</string>
 </resources>

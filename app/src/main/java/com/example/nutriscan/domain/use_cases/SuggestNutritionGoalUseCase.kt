@@ -25,17 +25,10 @@ class SuggestNutritionGoalUseCase @Inject constructor() {
     ): NutritionGoal {
         // 1. Calcul du Métabolisme de Base (BMR)
         val isMale = gender.equals("MALE", ignoreCase = true) || gender.equals("Homme", ignoreCase = true)
-        val bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age) + (if (isMale) 5 else -161)
+        val bmr = calculateBmr(weightKg = weightKg, heightCm = heightCm, age = age, gender = gender)
 
         // 2. Facteur d'activité physique
-        val activityMultiplier = when (activityLevel.uppercase()) {
-            "SEDENTARY", "SÉDENTAIRE" -> 1.2
-            "LIGHT", "LÉGER" -> 1.375
-            "MODERATE", "MODÉRÉ" -> 1.55
-            "VERY_ACTIVE", "TRÈS ACTIF" -> 1.725
-            "EXTRA_ACTIVE" -> 1.9
-            else -> 1.375
-        }
+        val activityMultiplier = activityMultiplier(activityLevel)
 
         val tdee = bmr * activityMultiplier
 
@@ -72,5 +65,34 @@ class SuggestNutritionGoalUseCase @Inject constructor() {
             activityLevel = activityLevel,
             goalType = goalType
         )
+    }
+
+    companion object {
+        fun calculateBmr(weightKg: Double, heightCm: Double, age: Int, gender: String): Double {
+            val isMale = gender.equals("MALE", ignoreCase = true) || gender.equals("Homme", ignoreCase = true)
+            return (10 * weightKg) + (6.25 * heightCm) - (5 * age) + (if (isMale) 5 else -161)
+        }
+
+        fun normalizeActivityLevel(activityLevel: String): String {
+            return when (activityLevel.trim().uppercase()) {
+                "SEDENTARY", "SÉDENTAIRE" -> "SEDENTARY"
+                "LIGHT", "LÉGER" -> "LIGHT"
+                "MODERATE", "MODÉRÉ" -> "MODERATE"
+                "VERY_ACTIVE", "TRÈS ACTIF", "INTENSE" -> "VERY_ACTIVE"
+                "EXTRA_ACTIVE" -> "EXTRA_ACTIVE"
+                else -> "MODERATE"
+            }
+        }
+
+        fun activityMultiplier(activityLevel: String): Double {
+            return when (normalizeActivityLevel(activityLevel)) {
+                "SEDENTARY" -> 1.2
+                "LIGHT" -> 1.375
+                "MODERATE" -> 1.55
+                "VERY_ACTIVE" -> 1.725
+                "EXTRA_ACTIVE" -> 1.9
+                else -> 1.55
+            }
+        }
     }
 }

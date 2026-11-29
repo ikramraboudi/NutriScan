@@ -26,10 +26,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,16 +47,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nutriscan.R
+import com.example.nutriscan.domain.models.ActivityAdviceType
 import com.example.nutriscan.domain.models.DayStat
+import com.example.nutriscan.domain.models.WeeklyStats
 import com.example.nutriscan.ui.components.MacroBar
+import com.example.nutriscan.ui.components.localizedActivityLabel
 import com.example.nutriscan.ui.components.shortDayAbbreviation
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.MacroCarbs
@@ -162,6 +172,9 @@ fun StatisticsScreen(
                     CalorieBarChart(days = days, goalCalories = goalCalories)
                 }
             }
+
+            // Statistiques d'activité physique liées au profil avec courbe colorée
+            ActivityStatsCard(stats = stats ?: WeeklyStats())
 
             // Répartition moyenne des macronutriments
             Card(
@@ -447,5 +460,320 @@ private fun CalorieBarChart(days: List<DayStat>, goalCalories: Int) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun ActivityStatsCard(stats: WeeklyStats) {
+    val activityCode = stats.activityLevelCode.uppercase()
+    val accentColor = when (activityCode) {
+        "SEDENTARY" -> AlertRed
+        "LIGHT" -> WarningAmber
+        "MODERATE" -> PrimaryGreen
+        else -> Color(0xFF00897B)
+    }
+    val targetProgress = when (activityCode) {
+        "SEDENTARY" -> 0.12f
+        "LIGHT" -> 0.34f
+        "MODERATE" -> 0.56f
+        "VERY_ACTIVE" -> 0.78f
+        "EXTRA_ACTIVE" -> 0.92f
+        else -> 0.56f
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.activity_stats_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = stringResource(R.string.activity_stats_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accentColor.copy(alpha = 0.14f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = localizedActivityLabel(activityCode),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ActivityMetricPill(
+                    label = stringResource(R.string.activity_burn_label),
+                    value = "+${stats.estimatedActivityBurn} kcal",
+                    accentColor = accentColor,
+                    modifier = Modifier.weight(1f)
+                )
+                ActivityMetricPill(
+                    label = stringResource(R.string.activity_tdee_label),
+                    value = "${stats.estimatedTdee} kcal",
+                    accentColor = PrimaryDarkGreen,
+                    modifier = Modifier.weight(1f)
+                )
+                ActivityMetricPill(
+                    label = stringResource(R.string.activity_bmr_label),
+                    value = "${stats.estimatedBmr} kcal",
+                    accentColor = MacroProtein,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            ActivityLevelCurve(
+                targetProgress = targetProgress,
+                accentColor = accentColor
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accentColor.copy(alpha = 0.12f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (activityCode == "SEDENTARY" || activityCode == "LIGHT") {
+                        Icons.AutoMirrored.Filled.DirectionsRun
+                    } else {
+                        Icons.Default.TipsAndUpdates
+                    },
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = localizedActivityAdvice(stats.activityAdviceType),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = accentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityMetricPill(
+    label: String,
+    value: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = accentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun ActivityLevelCurve(
+    targetProgress: Float,
+    accentColor: Color
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress.coerceIn(0.05f, 0.95f),
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "activity_curve_dot"
+    )
+    val trackBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+    val curveGradientColors = listOf(
+        AlertRed,
+        WarningAmber,
+        PrimaryGreen,
+        Color(0xFF00897B)
+    )
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(78.dp)
+        ) {
+            val w = size.width
+            val h = size.height
+            val padX = 10.dp.toPx()
+            val topY = 14.dp.toPx()
+            val bottomY = h - 12.dp.toPx()
+            val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+
+            fun mapX(t: Float): Float {
+                val ltrX = padX + (w - 2f * padX) * t
+                return if (isRtl) w - ltrX else ltrX
+            }
+
+            fun bezierPoint(t: Float): Offset {
+                val u = 1f - t
+                val x0 = mapX(0f)
+                val x1 = mapX(0.35f)
+                val x2 = mapX(0.65f)
+                val x3 = mapX(1f)
+                val y0 = bottomY
+                val y1 = bottomY - (bottomY - topY) * 0.08f
+                val y2 = topY + (bottomY - topY) * 0.08f
+                val y3 = topY
+
+                val x = u * u * u * x0 + 3f * u * u * t * x1 + 3f * u * t * t * x2 + t * t * t * x3
+                val y = u * u * u * y0 + 3f * u * u * t * y1 + 3f * u * t * t * y2 + t * t * t * y3
+                return Offset(x, y)
+            }
+
+            val linePath = Path()
+            val areaPath = Path()
+            val steps = 40
+            for (i in 0..steps) {
+                val pt = bezierPoint(i / steps.toFloat())
+                if (i == 0) {
+                    linePath.moveTo(pt.x, pt.y)
+                    areaPath.moveTo(pt.x, bottomY)
+                    areaPath.lineTo(pt.x, pt.y)
+                } else {
+                    linePath.lineTo(pt.x, pt.y)
+                    areaPath.lineTo(pt.x, pt.y)
+                }
+            }
+            val endPt = bezierPoint(1f)
+            areaPath.lineTo(endPt.x, bottomY)
+            areaPath.close()
+
+            val orderedColors = if (isRtl) curveGradientColors.reversed() else curveGradientColors
+
+            // Ligne de base discrète
+            drawLine(
+                color = trackBg,
+                start = Offset(padX, bottomY),
+                end = Offset(w - padX, bottomY),
+                strokeWidth = 2.dp.toPx()
+            )
+
+            // Aire colorée sous la courbe
+            drawPath(
+                path = areaPath,
+                brush = Brush.horizontalGradient(
+                    colors = orderedColors.map { it.copy(alpha = 0.16f) }
+                )
+            )
+
+            // Courbe colorée continue
+            drawPath(
+                path = linePath,
+                brush = Brush.horizontalGradient(colors = orderedColors),
+                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            // Repères de position des niveaux
+            listOf(0.12f, 0.34f, 0.56f, 0.78f, 0.92f).forEach { milestone ->
+                val p = bezierPoint(milestone)
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.75f),
+                    radius = 2.5.dp.toPx(),
+                    center = p
+                )
+            }
+
+            // Curseur lumineux exact sur la courbe pour le profil actuel
+            val indicator = bezierPoint(animatedProgress)
+            drawCircle(
+                color = accentColor.copy(alpha = 0.25f),
+                radius = 11.dp.toPx(),
+                center = indicator
+            )
+            drawCircle(
+                color = accentColor,
+                radius = 6.dp.toPx(),
+                center = indicator
+            )
+            drawCircle(
+                color = Color.White,
+                radius = 2.5.dp.toPx(),
+                center = indicator
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.activity_curve_low),
+                fontSize = 10.sp,
+                color = AlertRed,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = stringResource(R.string.activity_curve_moderate),
+                fontSize = 10.sp,
+                color = PrimaryGreen,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = stringResource(R.string.activity_curve_intense),
+                fontSize = 10.sp,
+                color = Color(0xFF00897B),
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun localizedActivityAdvice(adviceType: ActivityAdviceType): String {
+    return when (adviceType) {
+        ActivityAdviceType.PRACTICE_SPORT -> stringResource(R.string.activity_advice_practice_sport)
+        ActivityAdviceType.WALK_MORE -> stringResource(R.string.activity_advice_walk_more)
+        ActivityAdviceType.KEEP_GOOD_PACE -> stringResource(R.string.activity_advice_keep_pace)
+        ActivityAdviceType.MODERATE_BOOST -> stringResource(R.string.activity_advice_moderate_boost)
+        ActivityAdviceType.EXCELLENT_MOMENTUM -> stringResource(R.string.activity_advice_excellent)
     }
 }
