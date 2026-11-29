@@ -1,39 +1,32 @@
 package com.example.nutriscan.ui.scan.ui_elements
 
-import com.example.nutriscan.ui.scan.state_holder.ScanState
-
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,43 +39,35 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.nutriscan.R
 import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.DetectedFood
 import com.example.nutriscan.domain.models.MealType
-import com.example.nutriscan.ui.components.ConfidenceChip
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ErrorView
-import com.example.nutriscan.ui.components.LoadingView
-import com.example.nutriscan.ui.theme.AlertRed
-import com.example.nutriscan.ui.theme.MacroCarbs
-import com.example.nutriscan.ui.theme.MacroFat
-import com.example.nutriscan.ui.theme.MacroProtein
+import com.example.nutriscan.ui.scan.state_holder.ScanState
 import com.example.nutriscan.ui.theme.PrimaryGreen
-import com.example.nutriscan.ui.theme.PrimaryLightContainer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Écran d'affichage des aliments détectés sur une photo de plat par l'IA.
- * Permet l'ajustement du grammage de chaque aliment et la validation dans le journal.
+ * Écran d'analyse visuelle IA et de validation du « Nouveau repas ».
+ * Affiche l'animation d'analyse sur la photo, les repères d'ingrédients,
+ * le compteur total de calories/macros, le curseur d'ajustement de portion
+ * et les actions d'édition/suppression reliées au ViewModel existant.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,6 +83,31 @@ fun MealResultScreen(
 ) {
     var selectedMealType by remember { mutableStateOf(MealType.LUNCH) }
     var editingFoodIndex by remember { mutableStateOf<Int?>(null) }
+    var selectedFoodIndex by remember { mutableStateOf<Int?>(null) }
+
+    var portionMultiplier by remember { mutableFloatStateOf(1.0f) }
+    var baseGramsByIndex by remember { mutableStateOf<List<Double>>(emptyList()) }
+
+    LaunchedEffect(state.isAnalyzingMeal, state.mealImageUri) {
+        if (state.isAnalyzingMeal) {
+            portionMultiplier = 1.0f
+            baseGramsByIndex = emptyList()
+            selectedFoodIndex = null
+        }
+    }
+
+    LaunchedEffect(state.isAnalyzingMeal, state.detectedFoods.size) {
+        if (!state.isAnalyzingMeal && state.detectedFoods.isNotEmpty() && baseGramsByIndex.isEmpty()) {
+            baseGramsByIndex = state.detectedFoods.map { it.grams.coerceAtLeast(1.0) }
+        }
+    }
+
+    val screenPhase = when {
+        state.isAnalyzingMeal -> "ANALYZING"
+        state.error != null && state.detectedFoods.isEmpty() -> "ERROR"
+        state.detectedFoods.isEmpty() -> "EMPTY"
+        else -> "RESULT"
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -105,7 +115,9 @@ fun MealResultScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.identified_foods_title),
+                        text = stringResource(
+                            if (state.isAnalyzingMeal) R.string.identified_foods_title else R.string.new_meal_title
+                        ),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -123,13 +135,43 @@ fun MealResultScreen(
             )
         },
         bottomBar = {
-            if (state.detectedFoods.isNotEmpty()) {
+            if (!state.isAnalyzingMeal && state.detectedFoods.isNotEmpty()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shadowElevation = 8.dp,
+                    shadowElevation = 10.dp,
                     color = MaterialTheme.colorScheme.surface
                 ) {
-                    Box(modifier = Modifier.padding(16.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        PortionMultiplierControl(
+                            multiplier = portionMultiplier,
+                            onMultiplierChange = { rawValue ->
+                                val snapped = ((rawValue * 10f).roundToInt() / 10f).coerceIn(0.5f, 2.0f)
+                                if (snapped != portionMultiplier) {
+                                    val bases = if (baseGramsByIndex.size == state.detectedFoods.size) {
+                                        baseGramsByIndex
+                                    } else {
+                                        state.detectedFoods.map { (it.grams / portionMultiplier).coerceAtLeast(1.0) }
+                                            .also { baseGramsByIndex = it }
+                                    }
+                                    portionMultiplier = snapped
+                                    bases.forEachIndexed { idx, baseGrams ->
+                                        if (idx in state.detectedFoods.indices) {
+                                            onUpdateDetectedFoodGrams(idx, (baseGrams * snapped).coerceAtLeast(1.0))
+                                        }
+                                    }
+                                }
+                            }
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        )
+
                         Button(
                             onClick = {
                                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -137,7 +179,7 @@ fun MealResultScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp),
+                                .height(50.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                         ) {
@@ -158,142 +200,107 @@ fun MealResultScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when {
-                state.isAnalyzingMeal -> {
-                    LoadingView(message = stringResource(R.string.analyzing_meal_msg))
-                }
-                state.error != null && state.detectedFoods.isEmpty() -> {
-                    ErrorView(
-                        message = state.error,
-                        onRetry = onNavigateBack
-                    )
-                }
-                state.detectedFoods.isEmpty() -> {
-                    EmptyView(
-                        title = stringResource(R.string.no_kept_foods_title),
-                        subtitle = stringResource(R.string.no_kept_foods_sub),
-                        icon = Icons.Default.CameraAlt
-                    )
-                }
-                state.detectedFoods.isNotEmpty() -> {
-                    val totalCalories = state.detectedFoods.sumOf { it.calories }
-                    val totalProteins = state.detectedFoods.sumOf { it.proteins }
-                    val totalCarbs = state.detectedFoods.sumOf { it.carbs }
-                    val totalFat = state.detectedFoods.sumOf { it.fat }
-
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        // Carte Résumé du Repas
-                        item {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    if (!state.mealImageUri.isNullOrBlank()) {
-                                        AsyncImage(
-                                            model = state.mealImageUri,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(160.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column {
-                                            Text(
-                                                text = stringResource(R.string.estimated_total),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = "${totalCalories.roundToInt()} kcal",
-                                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = PrimaryGreen
-                                            )
-                                        }
-
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            MacroBadge("P", "${totalProteins.roundToInt()}g", MacroProtein)
-                                            MacroBadge("G", "${totalCarbs.roundToInt()}g", MacroCarbs)
-                                            MacroBadge("L", "${totalFat.roundToInt()}g", MacroFat)
-                                        }
-                                    }
+            AnimatedContent(
+                targetState = screenPhase,
+                transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(180)) },
+                label = "meal_result_phase"
+            ) { phase ->
+                when (phase) {
+                    "ANALYZING" -> {
+                        MealAnalyzingOverlayView(imageUri = state.mealImageUri)
+                    }
+                    "ERROR" -> {
+                        ErrorView(
+                            message = state.error ?: "",
+                            onRetry = onNavigateBack
+                        )
+                    }
+                    "EMPTY" -> {
+                        EmptyView(
+                            title = stringResource(R.string.no_kept_foods_title),
+                            subtitle = stringResource(R.string.no_kept_foods_sub),
+                            icon = Icons.Default.CameraAlt
+                        )
+                    }
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            if (!state.mealImageUri.isNullOrBlank()) {
+                                item {
+                                    MealAnnotatedPhotoHeader(
+                                        imageUri = state.mealImageUri,
+                                        foods = state.detectedFoods,
+                                        selectedIndex = selectedFoodIndex,
+                                        onSelectFood = { idx ->
+                                            selectedFoodIndex = if (selectedFoodIndex == idx) null else idx
+                                        },
+                                        onRetakePhoto = onNavigateBack
+                                    )
                                 }
                             }
-                        }
 
-                        // Sélecteur du type de repas
-                        item {
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.meal_moment_label),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                            item {
+                                MealSummaryHeroCard(
+                                    foods = state.detectedFoods,
+                                    mealImageUri = state.mealImageUri,
+                                    portionMultiplier = portionMultiplier
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    listOf(
-                                        MealType.BREAKFAST to stringResource(R.string.meal_chip_morning),
-                                        MealType.LUNCH to stringResource(R.string.meal_chip_noon),
-                                        MealType.DINNER to stringResource(R.string.meal_chip_evening),
-                                        MealType.SNACK to stringResource(R.string.meal_chip_snack)
-                                    ).forEach { (type, label) ->
-                                        FilterChip(
-                                            selected = selectedMealType == type,
-                                            onClick = { selectedMealType = type },
-                                            label = { Text(label, fontSize = 12.sp) },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
-                                                selectedLabelColor = PrimaryGreen
-                                            )
-                                        )
-                                    }
-                                }
                             }
-                        }
 
-                        // Titre de la liste des aliments
-                        item {
-                            Text(
-                                text = stringResource(R.string.foods_detail_count, state.detectedFoods.size),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
+                            item {
+                                MealMomentChipGroup(
+                                    selectedMealType = selectedMealType,
+                                    onSelectMealType = { selectedMealType = it }
+                                )
+                            }
 
-                        // Éléments détectés avec contrôle de portions
-                        itemsIndexed(state.detectedFoods) { index, food ->
-                            DetectedFoodItemCard(
-                                food = food,
-                                onGramsChanged = { newGrams ->
-                                    onUpdateDetectedFoodGrams(index, newGrams)
-                                },
-                                onEditClick = { editingFoodIndex = index },
-                                onDeleteClick = { onRemoveDetectedFood(index) }
-                            )
-                        }
+                            item {
+                                Text(
+                                    text = stringResource(R.string.foods_detail_count, state.detectedFoods.size),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                            }
 
-                        item {
-                            Spacer(modifier = Modifier.height(60.dp))
+                            itemsIndexed(state.detectedFoods) { index, food ->
+                                DetectedFoodRowCard(
+                                    food = food,
+                                    isSelected = selectedFoodIndex == index,
+                                    onSelectClick = {
+                                        selectedFoodIndex = if (selectedFoodIndex == index) null else index
+                                    },
+                                    onGramsChanged = { newGrams ->
+                                        val safeGrams = newGrams.coerceAtLeast(1.0)
+                                        if (index in baseGramsByIndex.indices) {
+                                            baseGramsByIndex = baseGramsByIndex.toMutableList().apply {
+                                                this[index] = (safeGrams / portionMultiplier).coerceAtLeast(1.0)
+                                            }
+                                        }
+                                        onUpdateDetectedFoodGrams(index, safeGrams)
+                                    },
+                                    onEditClick = { editingFoodIndex = index },
+                                    onDeleteClick = {
+                                        if (index in baseGramsByIndex.indices) {
+                                            baseGramsByIndex = baseGramsByIndex.toMutableList().apply {
+                                                removeAt(index)
+                                            }
+                                        }
+                                        selectedFoodIndex = when {
+                                            selectedFoodIndex == index -> null
+                                            selectedFoodIndex != null && selectedFoodIndex!! > index -> selectedFoodIndex!! - 1
+                                            else -> selectedFoodIndex
+                                        }
+                                        onRemoveDetectedFood(index)
+                                    }
+                                )
+                            }
+
+                            item {
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
                         }
                     }
                 }
@@ -309,111 +316,16 @@ fun MealResultScreen(
                 food = editingFood,
                 onDismiss = { editingFoodIndex = null },
                 onConfirm = { newName, newGrams ->
-                    onUpdateDetectedFood(currentIdx, newName, newGrams)
+                    val safeGrams = newGrams.coerceAtLeast(1.0)
+                    if (currentIdx in baseGramsByIndex.indices) {
+                        baseGramsByIndex = baseGramsByIndex.toMutableList().apply {
+                            this[currentIdx] = (safeGrams / portionMultiplier).coerceAtLeast(1.0)
+                        }
+                    }
+                    onUpdateDetectedFood(currentIdx, newName, safeGrams)
                     editingFoodIndex = null
                 }
             )
-        }
-    }
-}
-
-@Composable
-private fun DetectedFoodItemCard(
-    food: DetectedFood,
-    onGramsChanged: (Double) -> Unit,
-    onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = food.name,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.weight(1f)
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ConfidenceChip(confidence = food.confidence)
-                    IconButton(
-                        onClick = onEditClick,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Modifier l'aliment",
-                            tint = PrimaryGreen,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onDeleteClick,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Supprimer l'aliment",
-                            tint = AlertRed.copy(alpha = 0.8f),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Calories & portions
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${food.calories.roundToInt()} kcal • P:${food.proteins.roundToInt()}g • G:${food.carbs.roundToInt()}g • L:${food.fat.roundToInt()}g",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                // Sélecteur de grammage (+ / -)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = { onGramsChanged(food.grams - 25.0) },
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Icon(imageVector = Icons.Default.Remove, contentDescription = "-25g", modifier = Modifier.size(16.dp))
-                    }
-
-                    Text(
-                        text = "${food.grams.roundToInt()}g",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-
-                    IconButton(
-                        onClick = { onGramsChanged(food.grams + 25.0) },
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = "+25g", modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
         }
     }
 }
@@ -431,7 +343,7 @@ private fun EditDetectedFoodDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Modifier l'aliment détecté",
+                text = stringResource(R.string.edit_food_dialog_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
         },
@@ -440,14 +352,14 @@ private fun EditDetectedFoodDialog(
                 OutlinedTextField(
                     value = nameText,
                     onValueChange = { nameText = it },
-                    label = { Text("Nom de l'aliment") },
+                    label = { Text(stringResource(R.string.food_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = gramsText,
                     onValueChange = { gramsText = sanitizeDecimalInput(it) },
-                    label = { Text("Portion (g)") },
+                    label = { Text(stringResource(R.string.portion_g)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -464,29 +376,13 @@ private fun EditDetectedFoodDialog(
                 enabled = nameText.isNotBlank() && validGrams != null && validGrams > 0.0,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
             ) {
-                Text("Valider")
+                Text(stringResource(R.string.validate))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Annuler")
+                Text(stringResource(R.string.cancel))
             }
         }
     )
-}
-
-@Composable
-private fun MacroBadge(letter: String, value: String, color: androidx.compose.ui.graphics.Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = color
-        )
-        Text(
-            text = letter,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
 }

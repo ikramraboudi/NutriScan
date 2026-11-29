@@ -1,7 +1,5 @@
 package com.example.nutriscan.ui.scan.ui_elements
 
-import com.example.nutriscan.ui.scan.state_holder.ScanState
-
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,6 +12,15 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,12 +32,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
@@ -41,6 +52,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,24 +63,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.nutriscan.R
 import com.example.nutriscan.common.compressMealImageUri
+import com.example.nutriscan.ui.components.drawRoundedCornerBrackets
+import com.example.nutriscan.ui.scan.state_holder.ScanState
 import com.example.nutriscan.ui.theme.DarkScannerBg
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import java.io.File
 
 /**
  * Écran de capture photo d'un plat pour analyse nutritionnelle par IA (Gemini).
- * Permet la prise de vue en direct ou la sélection depuis la galerie.
+ * Inspiré du parcours vidéo : plein écran caméra avec repères d'angles animés,
+ * badge d'état discret en haut, déclencheur central mis en valeur et contrôles rapides en bas.
  */
 @Composable
 fun MealScanScreen(
@@ -97,7 +115,6 @@ fun MealScanScreen(
         hasCameraPermission = isGranted
     }
 
-    // Sélecteur d'image depuis la galerie
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -143,13 +160,10 @@ fun MealScanScreen(
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                     cameraProviderFuture.addListener({
                         val cameraProvider = cameraProviderFuture.get()
-
                         val preview = Preview.Builder().build().also {
                             it.setSurfaceProvider(previewView.surfaceProvider)
                         }
-
                         val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
                         try {
                             cameraProvider.unbindAll()
                             camera = cameraProvider.bindToLifecycle(
@@ -168,157 +182,241 @@ fun MealScanScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Lampe torche
             LaunchedEffect(state.isTorchEnabled) {
                 camera?.cameraControl?.enableTorch(state.isTorchEnabled)
             }
 
-            // Cadre guide pour centrer l'assiette
-            Box(
-                modifier = Modifier
-                    .size(280.dp)
-                    .align(Alignment.Center)
-                    .border(2.dp, PrimaryGreen.copy(alpha = 0.8f), CircleShape)
+            // Viseur minimaliste aux 4 coins inspiré de la vidéo de référence
+            MealFramingOverlay(
+                isCapturing = isCapturing,
+                modifier = Modifier.fillMaxSize()
             )
 
-            // En-tête : retour, titre et flash
-            Row(
+            // Barre supérieure + pilule d'état discrète en haut
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 44.dp, start = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.5f))
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Retour",
-                        tint = Color.White
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.meal_scan_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
-                )
-
-                IconButton(
-                    onClick = onToggleTorch,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (state.isTorchEnabled) PrimaryGreen else Color.Black.copy(alpha = 0.5f)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.65f),
+                                Color.Transparent
+                            )
                         )
-                ) {
-                    Icon(
-                        imageVector = if (state.isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                        contentDescription = null,
-                        tint = Color.White
                     )
-                }
-            }
-
-            // Instruction au-dessus des boutons
-            Text(
-                text = stringResource(R.string.meal_scan_hint),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 120.dp)
-            )
-
-            // Barre d'actions inférieure
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
+                    .statusBarsPadding()
+                    .padding(top = 12.dp, bottom = 18.dp, start = 16.dp, end = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Bouton Galerie
-                IconButton(
-                    onClick = { galleryLauncher.launch("image/*") },
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PhotoLibrary,
-                        contentDescription = "Importer depuis la galerie",
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-
-                // Déclencheur photo central
-                Box(
-                    modifier = Modifier
-                        .size(76.dp)
-                        .clip(CircleShape)
-                        .border(4.dp, Color.White, CircleShape)
-                        .padding(6.dp)
-                        .clip(CircleShape)
-                        .background(if (isCapturing) Color.LightGray else PrimaryGreen)
-                        .clickable(enabled = !isCapturing) {
-                            isCapturing = true
-                            try {
-                                val tempFile = File.createTempFile("nutri_meal_", ".jpg", context.cacheDir)
-                                val outputOptions = ImageCapture.OutputFileOptions.Builder(tempFile).build()
-
-                                imageCapture.takePicture(
-                                    outputOptions,
-                                    ContextCompat.getMainExecutor(context),
-                                    object : ImageCapture.OnImageSavedCallback {
-                                        override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                                            isCapturing = false
-                                            val uri = Uri.fromFile(tempFile)
-                                            val bytes = compressMealImageUri(context, uri) ?: tempFile.readBytes()
-                                            onAnalyzeMealPhoto(bytes, uri.toString())
-                                            onPhotoCaptured()
-                                        }
-
-                                        override fun onError(exception: ImageCaptureException) {
-                                            isCapturing = false
-                                            exception.printStackTrace()
-                                        }
-                                    }
-                                )
-                            } catch (e: Exception) {
-                                isCapturing = false
-                                e.printStackTrace()
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isCapturing) {
-                        CircularProgressIndicator(
-                            color = Color.White,
-                            modifier = Modifier.size(32.dp),
-                            strokeWidth = 3.dp
-                        )
-                    } else {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.48f))
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.CameraAlt,
-                            contentDescription = "Prendre la photo",
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                            tint = Color.White
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.meal_scan_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+
+                    IconButton(
+                        onClick = onToggleTorch,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (state.isTorchEnabled) PrimaryGreen else Color.Black.copy(alpha = 0.48f)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = if (state.isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                            contentDescription = null,
+                            tint = Color.White
                         )
                     }
                 }
 
-                // Espace d'équilibrage
-                Spacer(modifier = Modifier.size(52.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Badge d'état discret (point vert animé + texte d'état)
+                MealDetectorStatusPill(isCapturing = isCapturing)
+            }
+
+            // Contrôles inférieurs : consigne, galerie à gauche, déclencheur central, mode Auto à droite
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.78f)
+                            )
+                        )
+                    )
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(R.string.meal_scan_hint),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = Color.White.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Raccourci Galerie (carré arrondi inspiré de la vidéo)
+                    Surface(
+                        onClick = { galleryLauncher.launch("image/*") },
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        modifier = Modifier
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PhotoLibrary,
+                                contentDescription = stringResource(R.string.meal_scan_gallery),
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.meal_scan_gallery),
+                                fontSize = 10.sp,
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    // Grand bouton déclencheur central
+                    val shutterScale by animateFloatAsState(
+                        targetValue = if (isCapturing) 0.9f else 1f,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "shutter_scale"
+                    )
+                    val innerColor by animateColorAsState(
+                        targetValue = if (isCapturing) Color.LightGray else PrimaryGreen,
+                        label = "shutter_color"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .scale(shutterScale)
+                            .size(82.dp)
+                            .clip(CircleShape)
+                            .border(3.5.dp, Color.White, CircleShape)
+                            .padding(6.dp)
+                            .clip(CircleShape)
+                            .background(innerColor)
+                            .clickable(enabled = !isCapturing) {
+                                isCapturing = true
+                                try {
+                                    val tempFile = File.createTempFile("nutri_meal_", ".jpg", context.cacheDir)
+                                    val outputOptions = ImageCapture.OutputFileOptions.Builder(tempFile).build()
+
+                                    imageCapture.takePicture(
+                                        outputOptions,
+                                        ContextCompat.getMainExecutor(context),
+                                        object : ImageCapture.OnImageSavedCallback {
+                                            override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                                                isCapturing = false
+                                                val uri = Uri.fromFile(tempFile)
+                                                val bytes = compressMealImageUri(context, uri) ?: tempFile.readBytes()
+                                                onAnalyzeMealPhoto(bytes, uri.toString())
+                                                onPhotoCaptured()
+                                            }
+
+                                            override fun onError(exception: ImageCaptureException) {
+                                                isCapturing = false
+                                                exception.printStackTrace()
+                                            }
+                                        }
+                                    )
+                                } catch (e: Exception) {
+                                    isCapturing = false
+                                    e.printStackTrace()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isCapturing) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(32.dp),
+                                strokeWidth = 3.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = stringResource(R.string.meal_scan_title),
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+
+                    // Pilule rapide mode Auto IA (équilibrage visuel inspiré de la vidéo)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        modifier = Modifier.border(
+                            width = 1.dp,
+                            color = PrimaryGreen.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = PrimaryGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.meal_scan_mode_auto),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
             }
         } else {
             // État permission non accordée
@@ -358,5 +456,93 @@ fun MealScanScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MealDetectorStatusPill(isCapturing: Boolean) {
+    val infiniteTransition = rememberInfiniteTransition(label = "detector_dot")
+    val dotAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dot_alpha"
+    )
+
+    Surface(
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.56f),
+        modifier = Modifier.border(
+            width = 1.dp,
+            color = PrimaryGreen.copy(alpha = 0.35f),
+            shape = CircleShape
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(PrimaryGreen.copy(alpha = dotAlpha))
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(
+                    if (isCapturing) R.string.meal_scan_capturing_badge else R.string.meal_scan_ready_badge
+                ),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White
+            )
+        }
+    }
+}
+
+@Composable
+private fun MealFramingOverlay(
+    isCapturing: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "corner_breathe")
+    val cornerAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.72f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "corner_alpha"
+    )
+
+    Canvas(modifier = modifier) {
+        val boxWidth = size.width * 0.78f
+        val boxHeight = boxWidth
+        val left = (size.width - boxWidth) / 2f
+        val top = (size.height - boxHeight) / 2.15f
+        val cornerRadius = 24.dp.toPx()
+        val cornerLength = 34.dp.toPx()
+        val strokeWidth = 3.5.dp.toPx()
+        val bracketColor = if (isCapturing) {
+            PrimaryGreen
+        } else {
+            Color.White.copy(alpha = cornerAlpha)
+        }
+
+        drawRoundedCornerBrackets(
+            left = left,
+            top = top,
+            boxWidth = boxWidth,
+            boxHeight = boxHeight,
+            cornerRadius = cornerRadius,
+            cornerLength = cornerLength,
+            strokeWidth = strokeWidth,
+            color = bracketColor
+        )
     }
 }

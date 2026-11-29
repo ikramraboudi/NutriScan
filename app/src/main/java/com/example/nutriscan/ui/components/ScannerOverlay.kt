@@ -87,25 +87,18 @@ fun ScannerOverlay(
             )
 
             // 2. Coins en surbrillance (vert émeraude)
-            val strokeWidth = 5.dp.toPx()
+            val strokeWidth = 4.dp.toPx()
             val cornerLength = 32.dp.toPx()
-            val cornerStroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-
-            // Coin haut-gauche
-            drawLine(PrimaryGreen, Offset(left, top + cornerLength), Offset(left, top + cornerRadius), strokeWidth)
-            drawLine(PrimaryGreen, Offset(left + cornerRadius, top), Offset(left + cornerLength, top), strokeWidth)
-
-            // Coin haut-droit
-            drawLine(PrimaryGreen, Offset(left + boxSize - cornerLength, top), Offset(left + boxSize - cornerRadius, top), strokeWidth)
-            drawLine(PrimaryGreen, Offset(left + boxSize, top + cornerRadius), Offset(left + boxSize, top + cornerLength), strokeWidth)
-
-            // Coin bas-gauche
-            drawLine(PrimaryGreen, Offset(left, top + boxSize - cornerLength), Offset(left, top + boxSize - cornerRadius), strokeWidth)
-            drawLine(PrimaryGreen, Offset(left + cornerRadius, top + boxSize), Offset(left + cornerLength, top + boxSize), strokeWidth)
-
-            // Coin bas-droit
-            drawLine(PrimaryGreen, Offset(left + boxSize - cornerLength, top + boxSize), Offset(left + boxSize - cornerRadius, top + boxSize), strokeWidth)
-            drawLine(PrimaryGreen, Offset(left + boxSize, top + boxSize - cornerLength), Offset(left + boxSize, top + boxSize - cornerRadius), strokeWidth)
+            drawRoundedCornerBrackets(
+                left = left,
+                top = top,
+                boxWidth = boxSize,
+                boxHeight = boxSize,
+                cornerRadius = cornerRadius,
+                cornerLength = cornerLength,
+                strokeWidth = strokeWidth,
+                color = PrimaryGreen
+            )
 
             // 3. Faisceau laser animé balayant le viseur
             val laserY = top + (boxSize * laserFraction)
@@ -131,4 +124,50 @@ fun ScannerOverlay(
             )
         }
     }
+}
+
+/**
+ * Dessine les 4 repères d'angles arrondis réutilisés sur les écrans de scan caméra et d'analyse IA.
+ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRoundedCornerBrackets(
+    left: Float,
+    top: Float,
+    boxWidth: Float,
+    boxHeight: Float,
+    cornerRadius: Float,
+    cornerLength: Float,
+    strokeWidth: Float,
+    color: Color
+) {
+    val right = left + boxWidth
+    val bottom = top + boxHeight
+    val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+
+    val cornersPath = Path().apply {
+        // Coin haut-gauche
+        moveTo(left, top + cornerLength)
+        lineTo(left, top + cornerRadius)
+        quadraticTo(left, top, left + cornerRadius, top)
+        lineTo(left + cornerLength, top)
+
+        // Coin haut-droit
+        moveTo(right - cornerLength, top)
+        lineTo(right - cornerRadius, top)
+        quadraticTo(right, top, right, top + cornerRadius)
+        lineTo(right, top + cornerLength)
+
+        // Coin bas-gauche
+        moveTo(left, bottom - cornerLength)
+        lineTo(left, bottom - cornerRadius)
+        quadraticTo(left, bottom, left + cornerRadius, bottom)
+        lineTo(left + cornerLength, bottom)
+
+        // Coin bas-droit
+        moveTo(right - cornerLength, bottom)
+        lineTo(right - cornerRadius, bottom)
+        quadraticTo(right, bottom, right, bottom - cornerRadius)
+        lineTo(right, bottom - cornerLength)
+    }
+
+    drawPath(path = cornersPath, color = color, style = stroke)
 }

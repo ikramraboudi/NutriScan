@@ -258,4 +258,18 @@
     <string name="activity_advice_keep_pace">Maintenez ce bon rythme d\'activité !</string>
     <string name="activity_advice_moderate_boost">Intensifiez légèrement vos séances cardio</string>
     <string name="activity_advice_excellent">Excellente dépense, pensez à la récupération</string>
+    <string name="meal_scan_ready_badge">Détection IA prête</string>
+    <string name="meal_scan_capturing_badge">Capture en cours...</string>
+    <string name="meal_scan_mode_auto">Auto</string>
+    <string name="meal_scan_gallery">Galerie</string>
+    <string name="analyzing_meal_sub">Identification des ingrédients et calcul des portions...</string>
+    <string name="new_meal_title">Nouveau repas</string>
+    <string name="meal_items_count_grams">%1$d g • %2$d aliments</string>
+    <string name="meal_items_single_grams">%1$d g • 1 aliment</string>
+    <string name="meal_confidence_score">Confiance %1$d%%</string>
+    <string name="portion_slider_title">Ajuster la portion</string>
+    <string name="portion_multiplier_reset">Réinitialiser</string>
+    <string name="retake_photo">Reprendre</string>
+    <string name="food_name_label">Nom de l\'aliment</string>
+    <string name="detected_foods_tap_hint">Touchez un repère ou un aliment pour l\'ajuster</string>
 </resources>

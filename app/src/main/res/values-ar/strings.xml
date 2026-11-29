@@ -258,4 +258,18 @@
     <string name="activity_advice_keep_pace">حافظ على هذا الإيقاع الجيد للنشاط!</string>
     <string name="activity_advice_moderate_boost">زِد وتيرة تمارين الكارديو قليلاً</string>
     <string name="activity_advice_excellent">نشاط ممتاز، اهتم بالتعافي والترطيب</string>
+    <string name="meal_scan_ready_badge">الكشف بالذكاء جاهز</string>
+    <string name="meal_scan_capturing_badge">جاري الالتقاط...</string>
+    <string name="meal_scan_mode_auto">تلقائي</string>
+    <string name="meal_scan_gallery">المعرض</string>
+    <string name="analyzing_meal_sub">جارٍ تحديد المكونات وتقدير الحصص...</string>
+    <string name="new_meal_title">وجبة جديدة</string>
+    <string name="meal_items_count_grams">%1$d غ • %2$d مكونات</string>
+    <string name="meal_items_single_grams">%1$d غ • مكوّن واحد</string>
+    <string name="meal_confidence_score">الدقة %1$d%%</string>
+    <string name="portion_slider_title">تعديل الحصة</string>
+    <string name="portion_multiplier_reset">إعادة ضبط</string>
+    <string name="retake_photo">إعادة التصوير</string>
+    <string name="food_name_label">اسم الطعام</string>
+    <string name="detected_foods_tap_hint">اضغط على علامة أو عنصر للتعديل</string>
 </resources>

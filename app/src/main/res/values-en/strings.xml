@@ -258,4 +258,18 @@
     <string name="activity_advice_keep_pace">Keep up this healthy activity pace!</string>
     <string name="activity_advice_moderate_boost">Slightly boost your cardio sessions</string>
     <string name="activity_advice_excellent">Great energy burn, prioritize recovery</string>
+    <string name="meal_scan_ready_badge">AI meal detection ready</string>
+    <string name="meal_scan_capturing_badge">Capturing...</string>
+    <string name="meal_scan_mode_auto">Auto</string>
+    <string name="meal_scan_gallery">Gallery</string>
+    <string name="analyzing_meal_sub">Identifying ingredients and estimating portions...</string>
+    <string name="new_meal_title">New meal</string>
+    <string name="meal_items_count_grams">%1$d g • %2$d items</string>
+    <string name="meal_items_single_grams">%1$d g • 1 item</string>
+    <string name="meal_confidence_score">Score %1$d%%</string>
+    <string name="portion_slider_title">Adjust portion</string>
+    <string name="portion_multiplier_reset">Reset</string>
+    <string name="retake_photo">Retake</string>
+    <string name="food_name_label">Food name</string>
+    <string name="detected_foods_tap_hint">Tap a tag or food item to adjust</string>
 </resources>
