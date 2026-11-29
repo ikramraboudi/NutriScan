@@ -60,6 +60,7 @@ import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.components.DiaryBalanceCard
 import com.example.nutriscan.ui.components.MealCard
+import com.example.nutriscan.ui.components.NutritionAdviceCard
 import com.example.nutriscan.ui.diary.state_holder.DiaryState
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedBackground
@@ -349,13 +350,27 @@ fun DiaryScreen(
                 }
             }
 
-            // Encart vivant d'équilibre & recommandation basé sur les données existantes
+            // Encart vivant d'équilibre & conseils du jour aux couleurs pastel distinctes
             item {
                 DiaryBalanceCard(
                     consumedCalories = summary?.totalCalories ?: 0.0,
                     goalCalories = summary?.goalCalories ?: 2000,
-                    recommendation = state.recommendations.firstOrNull()
+                    recommendation = null
                 )
+            }
+
+            if (state.recommendations.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        state.recommendations.forEachIndexed { index, rec ->
+                            NutritionAdviceCard(
+                                recommendation = rec,
+                                colorIndex = index,
+                                initiallyExpanded = false
+                            )
+                        }
+                    }
+                }
             }
 
             // 4 Sections de repas rythmées

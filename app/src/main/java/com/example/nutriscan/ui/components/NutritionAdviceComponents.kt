@@ -63,14 +63,49 @@ import com.example.nutriscan.ui.theme.WarningAmber
 import com.example.nutriscan.ui.theme.WarningAmberBackground
 import kotlin.math.roundToInt
 
+private data class AdvicePastelStyle(
+    val lightBg: Color,
+    val darkBg: Color,
+    val accent: Color
+)
+
+private val ADVICE_PASTEL_PALETTE = listOf(
+    AdvicePastelStyle(
+        lightBg = Color(0xFFECFDF5), // Vert menthe très doux
+        darkBg = Color(0xFF132E23),
+        accent = Color(0xFF0D9A63)
+    ),
+    AdvicePastelStyle(
+        lightBg = Color(0xFFEFF6FF), // Bleu ciel pastel
+        darkBg = Color(0xFF142438),
+        accent = Color(0xFF2563EB)
+    ),
+    AdvicePastelStyle(
+        lightBg = Color(0xFFFFFBEB), // Ambre / pêche très clair
+        darkBg = Color(0xFF332612),
+        accent = Color(0xFFD97706)
+    ),
+    AdvicePastelStyle(
+        lightBg = Color(0xFFF5F3FF), // Lavande très doux
+        darkBg = Color(0xFF241C3A),
+        accent = Color(0xFF7C3AED)
+    ),
+    AdvicePastelStyle(
+        lightBg = Color(0xFFFFF1F2), // Corail rosé très clair
+        darkBg = Color(0xFF361820),
+        accent = Color(0xFFE11D48)
+    )
+)
+
 /**
- * Carte-conseil visuelle et interactive (dépliage fluide + badge priorité/catégorie + raccourci actionnel).
+ * Carte-conseil visuelle et interactive (dépliage fluide + fond pastel très clair distinct + badge priorité + raccourci actionnel).
  * Alimentée exclusivement par les recommandations réelles du domaine.
  */
 @Composable
 fun NutritionAdviceCard(
     recommendation: Recommendation,
     modifier: Modifier = Modifier,
+    colorIndex: Int = 0,
     initiallyExpanded: Boolean = false,
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null
@@ -78,17 +113,11 @@ fun NutritionAdviceCard(
     var expanded by remember(recommendation.id) { mutableStateOf(initiallyExpanded) }
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    val isHydration = recommendation.category.equals("HYDRATATION", ignoreCase = true)
-    val accentColor = when {
-        !recommendation.isPositive -> WarningAmber
-        isHydration -> MacroCarbs
-        else -> PrimaryGreen
-    }
-    val iconContainerBg = when {
-        !recommendation.isPositive -> if (isDark) WarningAmber.copy(alpha = 0.22f) else WarningAmberBackground
-        isHydration -> MacroCarbs.copy(alpha = if (isDark) 0.22f else 0.14f)
-        else -> if (isDark) PrimaryContainerDark else PrimaryLightContainer
-    }
+    val safePaletteIndex = ((colorIndex % ADVICE_PASTEL_PALETTE.size) + ADVICE_PASTEL_PALETTE.size) % ADVICE_PASTEL_PALETTE.size
+    val pastelStyle = ADVICE_PASTEL_PALETTE[safePaletteIndex]
+    val cardBackground = if (isDark) pastelStyle.darkBg else pastelStyle.lightBg
+    val accentColor = pastelStyle.accent
+    val iconContainerBg = accentColor.copy(alpha = if (isDark) 0.24f else 0.14f)
     val thematicIcon = when (recommendation.iconName.lowercase()) {
         "fitness" -> Icons.Default.FitnessCenter
         "check" -> Icons.Default.CheckCircle
@@ -108,6 +137,7 @@ fun NutritionAdviceCard(
     val statusLabel = stringResource(
         if (recommendation.isPositive) R.string.tip_status_good else R.string.tip_status_attention
     )
+    val statusTint = if (recommendation.isPositive) accentColor else WarningAmber
 
     Card(
         modifier = modifier
@@ -115,9 +145,9 @@ fun NutritionAdviceCard(
             .animateContentSize()
             .clickable { expanded = !expanded },
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = if (expanded) 0.45f else 0.25f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (expanded) 3.dp else 1.dp)
+        border = BorderStroke(1.dp, accentColor.copy(alpha = if (expanded) 0.45f else 0.26f)),
+        colors = CardDefaults.cardColors(containerColor = cardBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (expanded) 2.dp else 0.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -160,13 +190,13 @@ fun NutritionAdviceCard(
                         }
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                            color = statusTint.copy(alpha = if (isDark) 0.22f else 0.12f)
                         ) {
                             Text(
                                 text = statusLabel,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = statusTint,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                             )
                         }
@@ -184,7 +214,7 @@ fun NutritionAdviceCard(
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = accentColor
                 )
             }
 

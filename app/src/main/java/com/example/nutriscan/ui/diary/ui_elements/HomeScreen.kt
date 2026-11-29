@@ -368,6 +368,7 @@ fun HomeScreen(
                     }
                     NutritionAdviceCard(
                         recommendation = rec,
+                        colorIndex = index,
                         initiallyExpanded = index == 0,
                         actionLabel = actionLabel,
                         onActionClick = actionHandler
