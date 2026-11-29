@@ -1,16 +1,16 @@
 package com.example.nutriscan.data.data_sources.local.dto
 
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 import com.example.nutriscan.data.repositories.models.ProductData
 
 /**
  * Entité Room représentant un produit alimentaire stocké localement.
- * Sert de cache disque pour le mode hors-ligne et d'historique de consultation.
+ * Sert de cache disque pour le mode hors-ligne et d'historique de consultation par utilisateur.
  */
-@Entity(tableName = "products")
+@Entity(tableName = "products", primaryKeys = ["userId", "barcode"])
 data class ProductEntity(
-    @PrimaryKey val barcode: String,
+    val userId: String = "guest",
+    val barcode: String,
     val name: String,
     val brands: String,
     val imageUrl: String?,
@@ -67,9 +67,11 @@ fun ProductEntity.toProductData(): ProductData {
  */
 fun ProductData.toProductEntity(
     scannedAt: Long = System.currentTimeMillis(),
-    isScanned: Boolean = true
+    isScanned: Boolean = true,
+    userId: String = "guest"
 ): ProductEntity {
     return ProductEntity(
+        userId = userId,
         barcode = barcode,
         name = name,
         brands = brands,

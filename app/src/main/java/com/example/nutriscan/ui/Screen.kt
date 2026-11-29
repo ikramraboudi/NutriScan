@@ -6,6 +6,10 @@ package com.example.nutriscan.ui
  */
 sealed class Screen(val route: String) {
 
+    // Écrans d'authentification
+    object Login : Screen("login_screen")
+    object Register : Screen("register_screen")
+
     // Écrans principaux avec barre de navigation inférieure
     object Home : Screen("home_screen")
     object Diary : Screen("diary_screen")

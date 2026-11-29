@@ -1,13 +1,17 @@
 package com.example.nutriscan.di
 
-import android.app.Application
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.data.data_sources.local.ProductMemoryCache
+import com.example.nutriscan.data.data_sources.local.dao.HydrationDao
 import com.example.nutriscan.data.data_sources.local.dao.MealEntryDao
 import com.example.nutriscan.data.data_sources.local.dao.NutritionGoalDao
 import com.example.nutriscan.data.data_sources.local.dao.ProductDao
+import com.example.nutriscan.data.data_sources.local.dao.SessionDao
+import com.example.nutriscan.data.data_sources.local.dao.UserDao
 import com.example.nutriscan.data.data_sources.remote.FoodRecognitionApi
 import com.example.nutriscan.data.data_sources.remote.OpenFoodFactsApi
+import com.example.nutriscan.data.repositories.AuthRepository
+import com.example.nutriscan.data.repositories.AuthRepositoryImpl
 import com.example.nutriscan.data.repositories.FoodAnalysisRepository
 import com.example.nutriscan.data.repositories.FoodAnalysisRepositoryImpl
 import com.example.nutriscan.data.repositories.GoalRepository
@@ -84,25 +88,28 @@ object AppModule {
     fun provideProductRepository(
         api: OpenFoodFactsApi,
         productDao: ProductDao,
-        memoryCache: ProductMemoryCache
+        memoryCache: ProductMemoryCache,
+        sessionDao: SessionDao
     ): ProductRepository {
-        return ProductRepositoryImpl(api, productDao, memoryCache)
+        return ProductRepositoryImpl(api, productDao, memoryCache, sessionDao)
     }
 
     @Provides
     @Singleton
     fun provideMealRepository(
-        mealEntryDao: MealEntryDao
+        mealEntryDao: MealEntryDao,
+        sessionDao: SessionDao
     ): MealRepository {
-        return MealRepositoryImpl(mealEntryDao)
+        return MealRepositoryImpl(mealEntryDao, sessionDao)
     }
 
     @Provides
     @Singleton
     fun provideGoalRepository(
-        nutritionGoalDao: NutritionGoalDao
+        nutritionGoalDao: NutritionGoalDao,
+        sessionDao: SessionDao
     ): GoalRepository {
-        return GoalRepositoryImpl(nutritionGoalDao)
+        return GoalRepositoryImpl(nutritionGoalDao, sessionDao)
     }
 
     @Provides
@@ -116,16 +123,28 @@ object AppModule {
     @Provides
     @Singleton
     fun provideHydrationRepository(
-        app: Application
+        hydrationDao: HydrationDao,
+        sessionDao: SessionDao
     ): HydrationRepository {
-        return HydrationRepositoryImpl(app)
+        return HydrationRepositoryImpl(hydrationDao, sessionDao)
     }
 
     @Provides
     @Singleton
     fun provideProfileRepository(
-        nutritionGoalDao: NutritionGoalDao
+        nutritionGoalDao: NutritionGoalDao,
+        sessionDao: SessionDao
     ): ProfileRepository {
-        return ProfileRepositoryImpl(nutritionGoalDao)
+        return ProfileRepositoryImpl(nutritionGoalDao, sessionDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAuthRepository(
+        userDao: UserDao,
+        sessionDao: SessionDao,
+        nutritionGoalDao: NutritionGoalDao
+    ): AuthRepository {
+        return AuthRepositoryImpl(userDao, sessionDao, nutritionGoalDao)
     }
 }

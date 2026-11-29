@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ProductDao {
 
-    @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
-    suspend fun getProductByBarcode(barcode: String): ProductEntity?
+    @Query("SELECT * FROM products WHERE userId = :userId AND barcode = :barcode LIMIT 1")
+    suspend fun getProductByBarcode(userId: String, barcode: String): ProductEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertProduct(product: ProductEntity)
@@ -22,15 +22,15 @@ interface ProductDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertProductsIfAbsent(products: List<ProductEntity>)
 
-    @Query("SELECT * FROM products WHERE isScanned = 1 ORDER BY scannedAt DESC")
-    fun observeScanHistory(): Flow<List<ProductEntity>>
+    @Query("SELECT * FROM products WHERE userId = :userId AND isScanned = 1 ORDER BY scannedAt DESC")
+    fun observeScanHistory(userId: String): Flow<List<ProductEntity>>
 
-    @Query("SELECT * FROM products WHERE name LIKE '%' || :query || '%' OR brands LIKE '%' || :query || '%' ORDER BY scannedAt DESC LIMIT 30")
-    suspend fun searchLocalProducts(query: String): List<ProductEntity>
+    @Query("SELECT * FROM products WHERE userId = :userId AND (name LIKE '%' || :query || '%' OR brands LIKE '%' || :query || '%') ORDER BY scannedAt DESC LIMIT 30")
+    suspend fun searchLocalProducts(userId: String, query: String): List<ProductEntity>
 
-    @Query("DELETE FROM products WHERE barcode = :barcode")
-    suspend fun deleteProduct(barcode: String)
+    @Query("DELETE FROM products WHERE userId = :userId AND barcode = :barcode")
+    suspend fun deleteProduct(userId: String, barcode: String)
 
-    @Query("DELETE FROM products")
-    suspend fun clearAllProducts()
+    @Query("DELETE FROM products WHERE userId = :userId")
+    suspend fun clearAllProducts(userId: String)
 }

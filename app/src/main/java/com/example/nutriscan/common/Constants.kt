@@ -20,4 +20,7 @@ object Constants {
 
     // Cache mémoire (nombre maximum d'éléments dans le LruCache)
     const val PRODUCT_CACHE_SIZE = 100
+
+    // Identifiant par défaut lorsqu'aucun utilisateur n'est connecté
+    const val GUEST_USER_ID = "guest"
 }

@@ -20,7 +20,8 @@ data class MealEntryEntity(
     val fat: Double,
     val date: String,     // Format YYYY-MM-DD pour filtrage rapide
     val timestamp: Long = System.currentTimeMillis(),
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val userId: String = "guest"
 )
 
 fun MealEntryEntity.toMealEntryData(): MealEntryData {
@@ -35,7 +36,8 @@ fun MealEntryEntity.toMealEntryData(): MealEntryData {
         fat = fat,
         date = date,
         timestamp = timestamp,
-        imageUrl = imageUrl
+        imageUrl = imageUrl,
+        userId = userId
     )
 }
 
@@ -51,6 +53,7 @@ fun MealEntryData.toMealEntryEntity(): MealEntryEntity {
         fat = fat,
         date = date,
         timestamp = timestamp,
-        imageUrl = imageUrl
+        imageUrl = imageUrl,
+        userId = userId
     )
 }

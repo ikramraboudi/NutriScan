@@ -1,29 +1,41 @@
 package com.example.nutriscan.data.repositories
 
+import com.example.nutriscan.common.Constants
 import com.example.nutriscan.data.data_sources.local.dao.NutritionGoalDao
+import com.example.nutriscan.data.data_sources.local.dao.SessionDao
 import com.example.nutriscan.data.data_sources.local.dto.toNutritionGoalData
 import com.example.nutriscan.data.data_sources.local.dto.toNutritionGoalEntity
 import com.example.nutriscan.data.repositories.models.NutritionGoalData
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
- * Implémentation du repository des objectifs nutritionnels via NutritionGoalDao (Room).
+ * Implémentation du repository des objectifs nutritionnels via NutritionGoalDao (Room),
+ * isolée par utilisateur actif.
  */
 class GoalRepositoryImpl @Inject constructor(
-    private val nutritionGoalDao: NutritionGoalDao
+    private val nutritionGoalDao: NutritionGoalDao,
+    private val sessionDao: SessionDao
 ) : GoalRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeGoal(): Flow<NutritionGoalData?> {
-        return nutritionGoalDao.observeGoal().map { it?.toNutritionGoalData() }
+        return sessionDao.observeActiveUserId().flatMapLatest { activeUserId ->
+            val userId = activeUserId ?: Constants.GUEST_USER_ID
+            nutritionGoalDao.observeGoal(userId).map { it?.toNutritionGoalData() }
+        }
     }
 
     override suspend fun getGoal(): NutritionGoalData? {
-        return nutritionGoalDao.getGoal()?.toNutritionGoalData()
+        val userId = sessionDao.getActiveUserId() ?: Constants.GUEST_USER_ID
+        return nutritionGoalDao.getGoal(userId)?.toNutritionGoalData()
     }
 
     override suspend fun saveGoal(goal: NutritionGoalData) {
-        nutritionGoalDao.saveGoal(goal.toNutritionGoalEntity())
+        val userId = sessionDao.getActiveUserId() ?: Constants.GUEST_USER_ID
+        nutritionGoalDao.saveGoal(goal.copy(userId = userId).toNutritionGoalEntity())
     }
 }

@@ -1,6 +1,5 @@
 package com.example.nutriscan.data.data_sources.local
 
-import android.util.LruCache
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.data.repositories.models.ProductData
 import javax.inject.Inject
@@ -8,12 +7,16 @@ import javax.inject.Singleton
 
 /**
  * Cache mémoire (In-Memory Cache) pour un accès ultra-rapide (niveau 1 de la stratégie de cache offline-first).
- * Stocke les derniers produits consultés en mémoire vive via un LruCache thread-safe.
+ * Stocke les derniers produits consultés en mémoire vive via une table LRU thread-safe.
  */
 @Singleton
 class ProductMemoryCache @Inject constructor() {
 
-    private val cache = LruCache<String, ProductData>(Constants.PRODUCT_CACHE_SIZE)
+    private val cache = object : LinkedHashMap<String, ProductData>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ProductData>?): Boolean {
+            return size > Constants.PRODUCT_CACHE_SIZE
+        }
+    }
 
     /**
      * Récupère un produit depuis le cache mémoire par son code-barres.
@@ -21,7 +24,7 @@ class ProductMemoryCache @Inject constructor() {
     fun get(barcode: String): ProductData? {
         if (barcode.isBlank()) return null
         return synchronized(cache) {
-            cache.get(barcode)
+            cache[barcode]
         }
     }
 
@@ -31,7 +34,7 @@ class ProductMemoryCache @Inject constructor() {
     fun put(barcode: String, product: ProductData) {
         if (barcode.isNotBlank()) {
             synchronized(cache) {
-                cache.put(barcode, product)
+                cache[barcode] = product
             }
         }
     }
@@ -52,7 +55,17 @@ class ProductMemoryCache @Inject constructor() {
      */
     fun clear() {
         synchronized(cache) {
-            cache.evictAll()
+            cache.clear()
+        }
+    }
+
+    /**
+     * Supprime du cache mémoire toutes les clés correspondant à un utilisateur donné.
+     */
+    fun removeByPrefix(prefix: String) {
+        if (prefix.isBlank()) return
+        synchronized(cache) {
+            cache.keys.removeAll { it.startsWith(prefix) }
         }
     }
 
@@ -61,7 +74,7 @@ class ProductMemoryCache @Inject constructor() {
      */
     fun size(): Int {
         return synchronized(cache) {
-            cache.size()
+            cache.size
         }
     }
 }

@@ -37,6 +37,7 @@ import com.example.nutriscan.ui.scan.ui_elements.SearchScreen
 @Composable
 fun NutriScanNavHost(
     navController: NavHostController,
+    onLogout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     NavHost(
@@ -308,7 +309,8 @@ fun NutriScanNavHost(
                     onToggleNotifications = viewModel::toggleNotifications,
                     onToggleDarkMode = viewModel::toggleDarkMode,
                     onSelectLanguage = viewModel::selectLanguage,
-                    onNavigateToGoalEdit = { navController.navigate(Screen.GoalEdit.route) }
+                    onNavigateToGoalEdit = { navController.navigate(Screen.GoalEdit.route) },
+                    onLogout = onLogout
                 )
             }
 

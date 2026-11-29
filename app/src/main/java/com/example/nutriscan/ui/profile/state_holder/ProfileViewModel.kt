@@ -4,6 +4,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.nutriscan.common.Constants
 import com.example.nutriscan.common.Resource
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
@@ -193,7 +194,8 @@ class ProfileViewModel @Inject constructor(
             goalType = _state.value.goalType,
             notificationsEnabled = _state.value.notificationsEnabled,
             darkModeEnabled = _state.value.darkModeEnabled,
-            languageCode = _state.value.languageCode
+            languageCode = _state.value.languageCode,
+            userId = _state.value.goal?.userId ?: Constants.GUEST_USER_ID
         )
     }
 
@@ -252,7 +254,8 @@ class ProfileViewModel @Inject constructor(
             goalType = _state.value.goalType,
             notificationsEnabled = _state.value.notificationsEnabled,
             darkModeEnabled = _state.value.darkModeEnabled,
-            languageCode = _state.value.languageCode
+            languageCode = _state.value.languageCode,
+            userId = _state.value.goal?.userId ?: Constants.GUEST_USER_ID
         )
 
         saveNutritionGoalUseCase(goalToSave).onEach { result ->

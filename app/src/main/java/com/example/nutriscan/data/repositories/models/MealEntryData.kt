@@ -14,5 +14,6 @@ data class MealEntryData(
     val fat: Double,
     val date: String,
     val timestamp: Long = System.currentTimeMillis(),
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val userId: String = "guest"
 )

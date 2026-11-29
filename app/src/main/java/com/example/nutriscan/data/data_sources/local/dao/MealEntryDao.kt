@@ -13,24 +13,24 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MealEntryDao {
 
-    @Query("SELECT * FROM meal_entries WHERE date = :date ORDER BY timestamp ASC")
-    fun observeEntriesByDate(date: String): Flow<List<MealEntryEntity>>
+    @Query("SELECT * FROM meal_entries WHERE userId = :userId AND date = :date ORDER BY timestamp ASC")
+    fun observeEntriesByDate(userId: String, date: String): Flow<List<MealEntryEntity>>
 
-    @Query("SELECT * FROM meal_entries WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC, timestamp ASC")
-    fun observeEntriesBetween(startDate: String, endDate: String): Flow<List<MealEntryEntity>>
+    @Query("SELECT * FROM meal_entries WHERE userId = :userId AND date BETWEEN :startDate AND :endDate ORDER BY date ASC, timestamp ASC")
+    fun observeEntriesBetween(userId: String, startDate: String, endDate: String): Flow<List<MealEntryEntity>>
 
-    @Query("SELECT * FROM meal_entries ORDER BY timestamp DESC")
-    fun observeAllEntries(): Flow<List<MealEntryEntity>>
+    @Query("SELECT * FROM meal_entries WHERE userId = :userId ORDER BY timestamp DESC")
+    fun observeAllEntries(userId: String): Flow<List<MealEntryEntity>>
 
-    @Query("SELECT * FROM meal_entries WHERE id = :id LIMIT 1")
-    suspend fun getMealEntryById(id: Long): MealEntryEntity?
+    @Query("SELECT * FROM meal_entries WHERE userId = :userId AND id = :id LIMIT 1")
+    suspend fun getMealEntryById(userId: String, id: Long): MealEntryEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMealEntry(entry: MealEntryEntity): Long
 
-    @Query("DELETE FROM meal_entries WHERE id = :id")
-    suspend fun deleteMealEntry(id: Long)
+    @Query("DELETE FROM meal_entries WHERE userId = :userId AND id = :id")
+    suspend fun deleteMealEntry(userId: String, id: Long)
 
-    @Query("DELETE FROM meal_entries")
-    suspend fun clearAllMealEntries()
+    @Query("DELETE FROM meal_entries WHERE userId = :userId")
+    suspend fun clearAllMealEntries(userId: String)
 }

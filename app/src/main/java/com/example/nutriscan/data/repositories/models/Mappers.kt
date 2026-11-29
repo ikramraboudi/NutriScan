@@ -54,7 +54,8 @@ fun MealEntryData.toMealEntry(): MealEntry {
         fat = fat,
         date = date,
         timestamp = timestamp,
-        imageUrl = imageUrl
+        imageUrl = imageUrl,
+        userId = userId
     )
 }
 
@@ -70,7 +71,8 @@ fun MealEntry.toMealEntryData(): MealEntryData {
         fat = fat,
         date = date,
         timestamp = timestamp,
-        imageUrl = imageUrl
+        imageUrl = imageUrl,
+        userId = userId
     )
 }
 
@@ -91,7 +93,8 @@ fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
         darkModeEnabled = darkModeEnabled,
-        languageCode = languageCode
+        languageCode = languageCode,
+        userId = userId
     )
 }
 
@@ -112,7 +115,8 @@ fun NutritionGoal.toNutritionGoalData(): NutritionGoalData {
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
         darkModeEnabled = darkModeEnabled,
-        languageCode = languageCode
+        languageCode = languageCode,
+        userId = userId
     )
 }
 

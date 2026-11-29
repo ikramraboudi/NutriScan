@@ -10,7 +10,8 @@ import com.example.nutriscan.data.repositories.models.NutritionGoalData
 @Entity(tableName = "nutrition_goals")
 data class NutritionGoalEntity(
     @PrimaryKey
-    val id: Int = 1, // Profil unique utilisateur
+    val userId: String = "guest",
+    val id: Int = 1,
     val userName: String = "Utilisateur NutriScan",
     val dailyCalories: Int = 2000,
     val dailyProteinsGrams: Int = 130,
@@ -45,12 +46,14 @@ fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
         darkModeEnabled = darkModeEnabled,
-        languageCode = languageCode
+        languageCode = languageCode,
+        userId = userId
     )
 }
 
 fun NutritionGoalData.toNutritionGoalEntity(): NutritionGoalEntity {
     return NutritionGoalEntity(
+        userId = userId,
         id = id,
         userName = userName,
         dailyCalories = dailyCalories,

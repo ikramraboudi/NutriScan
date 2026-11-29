@@ -7,9 +7,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.data.data_sources.local.NutriScanLocalDB
 import com.example.nutriscan.data.data_sources.local.ProductMemoryCache
+import com.example.nutriscan.data.data_sources.local.dao.HydrationDao
 import com.example.nutriscan.data.data_sources.local.dao.MealEntryDao
 import com.example.nutriscan.data.data_sources.local.dao.NutritionGoalDao
 import com.example.nutriscan.data.data_sources.local.dao.ProductDao
+import com.example.nutriscan.data.data_sources.local.dao.SessionDao
+import com.example.nutriscan.data.data_sources.local.dao.UserDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -42,6 +45,140 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `users` (
+                    `userId` TEXT NOT NULL,
+                    `fullName` TEXT NOT NULL,
+                    `username` TEXT NOT NULL,
+                    `email` TEXT NOT NULL,
+                    `passwordHash` TEXT NOT NULL,
+                    `createdAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`userId`)
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `sessions` (
+                    `id` INTEGER NOT NULL,
+                    `activeUserId` TEXT,
+                    `updatedAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `hydrations` (
+                    `userId` TEXT NOT NULL,
+                    `date` TEXT NOT NULL,
+                    `waterMl` INTEGER NOT NULL,
+                    PRIMARY KEY(`userId`, `date`)
+                )
+                """.trimIndent()
+            )
+
+            db.execSQL(
+                "ALTER TABLE `meal_entries` ADD COLUMN `userId` TEXT NOT NULL DEFAULT 'guest'"
+            )
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `nutrition_goals_new` (
+                    `userId` TEXT NOT NULL,
+                    `id` INTEGER NOT NULL,
+                    `userName` TEXT NOT NULL,
+                    `dailyCalories` INTEGER NOT NULL,
+                    `dailyProteinsGrams` INTEGER NOT NULL,
+                    `dailyCarbsGrams` INTEGER NOT NULL,
+                    `dailyFatGrams` INTEGER NOT NULL,
+                    `allergies` TEXT NOT NULL,
+                    `weightKg` REAL NOT NULL,
+                    `heightCm` REAL NOT NULL,
+                    `age` INTEGER NOT NULL,
+                    `gender` TEXT NOT NULL,
+                    `activityLevel` TEXT NOT NULL,
+                    `goalType` TEXT NOT NULL,
+                    `notificationsEnabled` INTEGER NOT NULL,
+                    `darkModeEnabled` INTEGER NOT NULL,
+                    `languageCode` TEXT NOT NULL,
+                    PRIMARY KEY(`userId`)
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT INTO `nutrition_goals_new` (
+                    `userId`, `id`, `userName`, `dailyCalories`, `dailyProteinsGrams`,
+                    `dailyCarbsGrams`, `dailyFatGrams`, `allergies`, `weightKg`, `heightCm`,
+                    `age`, `gender`, `activityLevel`, `goalType`, `notificationsEnabled`,
+                    `darkModeEnabled`, `languageCode`
+                )
+                SELECT
+                    'guest', `id`, `userName`, `dailyCalories`, `dailyProteinsGrams`,
+                    `dailyCarbsGrams`, `dailyFatGrams`, `allergies`, `weightKg`, `heightCm`,
+                    `age`, `gender`, `activityLevel`, `goalType`, `notificationsEnabled`,
+                    `darkModeEnabled`, `languageCode`
+                FROM `nutrition_goals`
+                """.trimIndent()
+            )
+            db.execSQL("DROP TABLE `nutrition_goals`")
+            db.execSQL("ALTER TABLE `nutrition_goals_new` RENAME TO `nutrition_goals`")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `products_new` (
+                    `userId` TEXT NOT NULL,
+                    `barcode` TEXT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `brands` TEXT NOT NULL,
+                    `imageUrl` TEXT,
+                    `thumbnailSmallUrl` TEXT,
+                    `quantity` TEXT NOT NULL,
+                    `servingSize` TEXT NOT NULL,
+                    `nutriScoreGrade` TEXT NOT NULL,
+                    `novaGroup` INTEGER,
+                    `ingredientsText` TEXT NOT NULL,
+                    `allergens` TEXT NOT NULL,
+                    `categories` TEXT NOT NULL,
+                    `calories` REAL NOT NULL,
+                    `proteins` REAL NOT NULL,
+                    `carbs` REAL NOT NULL,
+                    `sugars` REAL NOT NULL,
+                    `fat` REAL NOT NULL,
+                    `saturatedFat` REAL NOT NULL,
+                    `fiber` REAL NOT NULL,
+                    `salt` REAL NOT NULL,
+                    `scannedAt` INTEGER NOT NULL,
+                    `isScanned` INTEGER NOT NULL,
+                    PRIMARY KEY(`userId`, `barcode`)
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT INTO `products_new` (
+                    `userId`, `barcode`, `name`, `brands`, `imageUrl`, `thumbnailSmallUrl`,
+                    `quantity`, `servingSize`, `nutriScoreGrade`, `novaGroup`, `ingredientsText`,
+                    `allergens`, `categories`, `calories`, `proteins`, `carbs`, `sugars`,
+                    `fat`, `saturatedFat`, `fiber`, `salt`, `scannedAt`, `isScanned`
+                )
+                SELECT
+                    'guest', `barcode`, `name`, `brands`, `imageUrl`, `thumbnailSmallUrl`,
+                    `quantity`, `servingSize`, `nutriScoreGrade`, `novaGroup`, `ingredientsText`,
+                    `allergens`, `categories`, `calories`, `proteins`, `carbs`, `sugars`,
+                    `fat`, `saturatedFat`, `fiber`, `salt`, `scannedAt`, `isScanned`
+                FROM `products`
+                """.trimIndent()
+            )
+            db.execSQL("DROP TABLE `products`")
+            db.execSQL("ALTER TABLE `products_new` RENAME TO `products`")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(app: Application): NutriScanLocalDB {
@@ -49,7 +186,7 @@ object DatabaseModule {
             app,
             NutriScanLocalDB::class.java,
             Constants.DATABASE_NAME
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .fallbackToDestructiveMigration()
             .build()
     }
@@ -70,6 +207,24 @@ object DatabaseModule {
     @Singleton
     fun provideNutritionGoalDao(db: NutriScanLocalDB): NutritionGoalDao {
         return db.nutritionGoalDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideUserDao(db: NutriScanLocalDB): UserDao {
+        return db.userDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideSessionDao(db: NutriScanLocalDB): SessionDao {
+        return db.sessionDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideHydrationDao(db: NutriScanLocalDB): HydrationDao {
+        return db.hydrationDao
     }
 
     @Provides
