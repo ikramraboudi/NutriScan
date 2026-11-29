@@ -54,12 +54,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.nutriscan.R
 import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.DetectedFood
 import com.example.nutriscan.domain.models.MealType
@@ -103,7 +105,7 @@ fun MealResultScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Aliments identifiés",
+                        text = stringResource(R.string.identified_foods_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -111,7 +113,7 @@ fun MealResultScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -142,7 +144,7 @@ fun MealResultScreen(
                             Icon(imageVector = Icons.Default.Check, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Enregistrer ce repas",
+                                text = stringResource(R.string.save_meal_btn),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -158,7 +160,7 @@ fun MealResultScreen(
         ) {
             when {
                 state.isAnalyzingMeal -> {
-                    LoadingView(message = "L'IA analyse les aliments dans votre assiette...")
+                    LoadingView(message = stringResource(R.string.analyzing_meal_msg))
                 }
                 state.error != null && state.detectedFoods.isEmpty() -> {
                     ErrorView(
@@ -168,8 +170,8 @@ fun MealResultScreen(
                 }
                 state.detectedFoods.isEmpty() -> {
                     EmptyView(
-                        title = "Aucun aliment conservé",
-                        subtitle = "Prenez une autre photo ou revenez à l'écran précédent.",
+                        title = stringResource(R.string.no_kept_foods_title),
+                        subtitle = stringResource(R.string.no_kept_foods_sub),
                         icon = Icons.Default.CameraAlt
                     )
                 }
@@ -197,7 +199,7 @@ fun MealResultScreen(
                                     if (!state.mealImageUri.isNullOrBlank()) {
                                         AsyncImage(
                                             model = state.mealImageUri,
-                                            contentDescription = "Photo du plat",
+                                            contentDescription = null,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -214,7 +216,7 @@ fun MealResultScreen(
                                     ) {
                                         Column {
                                             Text(
-                                                text = "Total estimé",
+                                                text = stringResource(R.string.estimated_total),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -242,7 +244,7 @@ fun MealResultScreen(
                         item {
                             Column {
                                 Text(
-                                    text = "Moment du repas :",
+                                    text = stringResource(R.string.meal_moment_label),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -251,10 +253,10 @@ fun MealResultScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     listOf(
-                                        MealType.BREAKFAST to "Matin",
-                                        MealType.LUNCH to "Midi",
-                                        MealType.DINNER to "Soir",
-                                        MealType.SNACK to "Collation"
+                                        MealType.BREAKFAST to stringResource(R.string.meal_chip_morning),
+                                        MealType.LUNCH to stringResource(R.string.meal_chip_noon),
+                                        MealType.DINNER to stringResource(R.string.meal_chip_evening),
+                                        MealType.SNACK to stringResource(R.string.meal_chip_snack)
                                     ).forEach { (type, label) ->
                                         FilterChip(
                                             selected = selectedMealType == type,
@@ -273,7 +275,7 @@ fun MealResultScreen(
                         // Titre de la liste des aliments
                         item {
                             Text(
-                                text = "Détail des aliments (${state.detectedFoods.size})",
+                                text = stringResource(R.string.foods_detail_count, state.detectedFoods.size),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }

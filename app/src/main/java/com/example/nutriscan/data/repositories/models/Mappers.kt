@@ -90,7 +90,8 @@ fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
         activityLevel = activityLevel,
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
-        darkModeEnabled = darkModeEnabled
+        darkModeEnabled = darkModeEnabled,
+        languageCode = languageCode
     )
 }
 
@@ -110,7 +111,8 @@ fun NutritionGoal.toNutritionGoalData(): NutritionGoalData {
         activityLevel = activityLevel,
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
-        darkModeEnabled = darkModeEnabled
+        darkModeEnabled = darkModeEnabled,
+        languageCode = languageCode
     )
 }
 

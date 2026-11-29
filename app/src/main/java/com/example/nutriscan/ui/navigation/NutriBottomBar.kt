@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nutriscan.ui.theme.PrimaryGreen
@@ -69,9 +70,10 @@ fun NutriBottomBar(
                             .clickable { onNavigate(item.route) },
                         contentAlignment = Alignment.Center
                     ) {
+                        val itemTitle = stringResource(item.titleRes)
                         Icon(
                             imageVector = item.selectedIcon,
-                            contentDescription = item.title,
+                            contentDescription = itemTitle,
                             tint = Color.White,
                             modifier = Modifier.size(28.dp)
                         )
@@ -79,6 +81,7 @@ fun NutriBottomBar(
                 } else {
                     // Onglets de navigation standard
                     val interactionSource = remember { MutableInteractionSource() }
+                    val itemTitle = stringResource(item.titleRes)
                     Column(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
@@ -92,12 +95,12 @@ fun NutriBottomBar(
                     ) {
                         Icon(
                             imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.title,
+                            contentDescription = itemTitle,
                             tint = if (isSelected) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            text = item.title,
+                            text = itemTitle,
                             fontSize = 11.sp,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isSelected) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),

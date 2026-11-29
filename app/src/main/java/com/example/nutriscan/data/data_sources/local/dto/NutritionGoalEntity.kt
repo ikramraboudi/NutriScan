@@ -24,7 +24,8 @@ data class NutritionGoalEntity(
     val activityLevel: String = "MODERATE",
     val goalType: String = "MAINTAIN",
     val notificationsEnabled: Boolean = true,
-    val darkModeEnabled: Boolean = false
+    val darkModeEnabled: Boolean = false,
+    val languageCode: String = "fr"
 )
 
 fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
@@ -43,7 +44,8 @@ fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
         activityLevel = activityLevel,
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
-        darkModeEnabled = darkModeEnabled
+        darkModeEnabled = darkModeEnabled,
+        languageCode = languageCode
     )
 }
 
@@ -63,6 +65,7 @@ fun NutritionGoalData.toNutritionGoalEntity(): NutritionGoalEntity {
         activityLevel = activityLevel,
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
-        darkModeEnabled = darkModeEnabled
+        darkModeEnabled = darkModeEnabled,
+        languageCode = languageCode
     )
 }

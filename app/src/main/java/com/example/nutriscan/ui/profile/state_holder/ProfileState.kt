@@ -22,6 +22,7 @@ data class ProfileState(
     val allergies: List<String> = emptyList(),
     val notificationsEnabled: Boolean = true,
     val darkModeEnabled: Boolean = false,
+    val languageCode: String = "fr",
     val isSaved: Boolean = false,
     val error: String? = null
 )

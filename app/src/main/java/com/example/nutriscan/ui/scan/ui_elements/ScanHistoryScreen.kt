@@ -23,8 +23,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ProductCard
@@ -49,7 +51,7 @@ fun ScanHistoryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Produits scannés",
+                        text = stringResource(R.string.scanned_products_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -57,7 +59,7 @@ fun ScanHistoryScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -69,8 +71,8 @@ fun ScanHistoryScreen(
     ) { innerPadding ->
         if (products.isEmpty()) {
             EmptyView(
-                title = "Aucun produit scanné",
-                subtitle = "Les produits que vous scannez ou consultez apparaîtront ici et resteront accessibles hors ligne.",
+                title = stringResource(R.string.scanned_products_empty_title),
+                subtitle = stringResource(R.string.scanned_products_empty_sub),
                 icon = Icons.Default.History,
                 modifier = Modifier.padding(innerPadding)
             )

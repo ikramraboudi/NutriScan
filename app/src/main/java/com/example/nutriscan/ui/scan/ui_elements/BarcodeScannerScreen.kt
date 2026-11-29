@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.nutriscan.R
 import com.example.nutriscan.ui.components.ScannerOverlay
 import com.example.nutriscan.ui.theme.DarkScannerBg
 import com.example.nutriscan.ui.theme.PrimaryGreen
@@ -215,10 +217,11 @@ fun BarcodeScannerScreen(
 
             // Viseur et instruction contextuelle selon le mode
             val instruction = if (state.scanMode == ScanMode.BARCODE) {
-                "Alignez le code-barres dans le cadre"
+                stringResource(R.string.align_barcode)
             } else {
-                "Cadrez le tableau nutritionnel (pour 100g)"
+                stringResource(R.string.frame_nutrition_table)
             }
+            val ocrAddedText = stringResource(R.string.ocr_added_toast)
 
             ScannerOverlay(
                 instructionText = instruction,
@@ -242,13 +245,17 @@ fun BarcodeScannerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Retour",
+                        contentDescription = stringResource(R.string.back),
                         tint = Color.White
                     )
                 }
 
                 Text(
-                    text = if (state.scanMode == ScanMode.BARCODE) "Scan Code-barres" else "Scan Tableau OCR",
+                    text = if (state.scanMode == ScanMode.BARCODE) {
+                        stringResource(R.string.scan_barcode_title)
+                    } else {
+                        stringResource(R.string.scan_ocr_title)
+                    },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = Color.White
                 )
@@ -263,7 +270,7 @@ fun BarcodeScannerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.History,
-                            contentDescription = "Produits scannés",
+                            contentDescription = stringResource(R.string.scanned_products_title),
                             tint = Color.White
                         )
                     }
@@ -279,7 +286,7 @@ fun BarcodeScannerScreen(
                     ) {
                         Icon(
                             imageVector = if (state.isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                            contentDescription = "Lampe torche",
+                            contentDescription = null,
                             tint = Color.White
                         )
                     }
@@ -314,7 +321,7 @@ fun BarcodeScannerScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Code-barres",
+                            text = stringResource(R.string.mode_barcode),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
@@ -339,7 +346,7 @@ fun BarcodeScannerScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Tableau OCR",
+                            text = stringResource(R.string.mode_ocr),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
@@ -376,7 +383,7 @@ fun BarcodeScannerScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Photo de plat",
+                            text = stringResource(R.string.meal_photo),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = Color.White
                         )
@@ -404,7 +411,7 @@ fun BarcodeScannerScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Rechercher",
+                            text = stringResource(R.string.search),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = Color.White
                         )
@@ -431,7 +438,7 @@ fun BarcodeScannerScreen(
                         ) {
                             ocrAnalyzer.resumeScanning()
                             scope.launch {
-                                snackbarHostState.showSnackbar("Aliment ajouté à votre journal !")
+                                snackbarHostState.showSnackbar(ocrAddedText)
                             }
                         }
                     }
@@ -454,14 +461,14 @@ fun BarcodeScannerScreen(
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Accès à la caméra requis",
+                    text = stringResource(R.string.camera_required),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Pour scanner les codes-barres et les étiquettes nutritionnelles de vos aliments, NutriScan a besoin d'accéder à la caméra de votre appareil.",
+                    text = stringResource(R.string.camera_rationale),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
@@ -471,7 +478,7 @@ fun BarcodeScannerScreen(
                     onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                 ) {
-                    Text("Autoriser la caméra")
+                    Text(stringResource(R.string.allow_camera))
                 }
             }
         }

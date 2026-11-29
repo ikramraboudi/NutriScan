@@ -19,6 +19,9 @@ interface NutritionGoalDao {
     @Query("SELECT * FROM nutrition_goals WHERE id = 1 LIMIT 1")
     suspend fun getGoal(): NutritionGoalEntity?
 
+    @Query("SELECT languageCode FROM nutrition_goals WHERE id = 1 LIMIT 1")
+    fun observeLanguageCode(): Flow<String?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveGoal(goal: NutritionGoalEntity)
 }

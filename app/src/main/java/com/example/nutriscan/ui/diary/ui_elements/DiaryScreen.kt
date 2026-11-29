@@ -46,9 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.components.MealCard
@@ -87,12 +89,13 @@ fun DiaryScreen(
     }
     val isToday = state.selectedDate == todayStr
 
-    val formattedDisplayDate = remember(state.selectedDate) {
+    val todayText = stringResource(R.string.today)
+    val formattedDisplayDate = remember(state.selectedDate, todayText, Locale.getDefault()) {
         try {
             val sdfInput = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            val sdfOutput = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
+            val sdfOutput = SimpleDateFormat("EEEE d MMMM", Locale.getDefault())
             val parsed = sdfInput.parse(state.selectedDate)
-            if (isToday) "Aujourd'hui" else parsed?.let { sdfOutput.format(it).replaceFirstChar { ch -> ch.uppercase() } } ?: state.selectedDate
+            if (isToday) todayText else parsed?.let { sdfOutput.format(it).replaceFirstChar { ch -> ch.uppercase() } } ?: state.selectedDate
         } catch (e: Exception) {
             state.selectedDate
         }
@@ -104,14 +107,14 @@ fun DiaryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Journal alimentaire",
+                        text = stringResource(R.string.diary_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
                 actions = {
                     if (!isToday) {
                         TextButton(onClick = onGoToToday) {
-                            Text("Aujourd'hui", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.today), color = PrimaryGreen, fontWeight = FontWeight.Bold)
                         }
                     }
                 },
@@ -127,7 +130,7 @@ fun DiaryScreen(
                 contentColor = Color.White,
                 shape = CircleShape
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Ajouter un repas")
+                Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.add_meal_title))
             }
         }
     ) { innerPadding ->
@@ -156,7 +159,7 @@ fun DiaryScreen(
                         IconButton(onClick = { onChangeDateBy(-1) }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Jour précédent"
+                                contentDescription = stringResource(R.string.back)
                             )
                         }
 
@@ -176,7 +179,7 @@ fun DiaryScreen(
                         IconButton(onClick = { onChangeDateBy(1) }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "Jour suivant"
+                                contentDescription = null
                             )
                         }
                     }
@@ -205,7 +208,7 @@ fun DiaryScreen(
 
                             Column {
                                 Text(
-                                    text = "Calories du jour",
+                                    text = stringResource(R.string.daily_calories),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.8f)
                                 )
@@ -221,7 +224,7 @@ fun DiaryScreen(
                                     color = AlertRedBackground
                                 ) {
                                     Text(
-                                        text = "Surplus : +${(totalCal - goalCal).roundToInt()} kcal",
+                                        text = stringResource(R.string.surplus_kcal, (totalCal - goalCal).roundToInt()),
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                         color = AlertRed,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -229,7 +232,10 @@ fun DiaryScreen(
                                 }
                             } else {
                                 Text(
-                                    text = "Reste : ${(summary?.remainingCalories ?: goalCal.toDouble()).roundToInt()} kcal",
+                                    text = stringResource(
+                                        R.string.left_kcal,
+                                        (summary?.remainingCalories ?: goalCal.toDouble()).roundToInt()
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = Color.White.copy(alpha = 0.9f)
                                 )
@@ -242,9 +248,9 @@ fun DiaryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            DiaryMacroText("Protéines", "${summary?.totalProteins?.roundToInt() ?: 0}g / ${summary?.goalProteins ?: 130}g", MacroProtein)
-                            DiaryMacroText("Glucides", "${summary?.totalCarbs?.roundToInt() ?: 0}g / ${summary?.goalCarbs ?: 220}g", MacroCarbs)
-                            DiaryMacroText("Lipides", "${summary?.totalFat?.roundToInt() ?: 0}g / ${summary?.goalFat ?: 65}g", MacroFat)
+                            DiaryMacroText(stringResource(R.string.protein), "${summary?.totalProteins?.roundToInt() ?: 0}g / ${summary?.goalProteins ?: 130}g", MacroProtein)
+                            DiaryMacroText(stringResource(R.string.carbs), "${summary?.totalCarbs?.roundToInt() ?: 0}g / ${summary?.goalCarbs ?: 220}g", MacroCarbs)
+                            DiaryMacroText(stringResource(R.string.fat), "${summary?.totalFat?.roundToInt() ?: 0}g / ${summary?.goalFat ?: 65}g", MacroFat)
                         }
                     }
                 }
@@ -256,7 +262,7 @@ fun DiaryScreen(
             item {
                 MealSection(
                     mealType = MealType.BREAKFAST,
-                    title = "Petit-déjeuner",
+                    title = stringResource(R.string.meal_breakfast),
                     icon = Icons.Default.WbSunny,
                     entries = allEntries.filter { it.mealType == MealType.BREAKFAST },
                     onAddClick = { onNavigateToAddMeal(MealType.BREAKFAST.name, state.selectedDate) },
@@ -268,7 +274,7 @@ fun DiaryScreen(
             item {
                 MealSection(
                     mealType = MealType.LUNCH,
-                    title = "Déjeuner",
+                    title = stringResource(R.string.meal_lunch),
                     icon = Icons.Default.Restaurant,
                     entries = allEntries.filter { it.mealType == MealType.LUNCH },
                     onAddClick = { onNavigateToAddMeal(MealType.LUNCH.name, state.selectedDate) },
@@ -280,7 +286,7 @@ fun DiaryScreen(
             item {
                 MealSection(
                     mealType = MealType.DINNER,
-                    title = "Dîner",
+                    title = stringResource(R.string.meal_dinner),
                     icon = Icons.Default.DarkMode,
                     entries = allEntries.filter { it.mealType == MealType.DINNER },
                     onAddClick = { onNavigateToAddMeal(MealType.DINNER.name, state.selectedDate) },
@@ -292,7 +298,7 @@ fun DiaryScreen(
             item {
                 MealSection(
                     mealType = MealType.SNACK,
-                    title = "Collations & En-cas",
+                    title = stringResource(R.string.meal_snacks_full),
                     icon = Icons.Default.Fastfood,
                     entries = allEntries.filter { it.mealType == MealType.SNACK },
                     onAddClick = { onNavigateToAddMeal(MealType.SNACK.name, state.selectedDate) },
@@ -368,7 +374,7 @@ private fun MealSection(
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = "Ajouter à $title",
+                    contentDescription = title,
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
@@ -387,7 +393,7 @@ private fun MealSection(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "+ Ajouter un aliment",
+                    text = stringResource(R.string.add_food_short),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = PrimaryGreen
                 )

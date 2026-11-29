@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Resource
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
+import com.example.nutriscan.domain.use_cases.ObserveLanguageUseCase
 import com.example.nutriscan.domain.use_cases.SaveNutritionGoalUseCase
+import com.example.nutriscan.domain.use_cases.SetLanguageUseCase
 import com.example.nutriscan.domain.use_cases.SuggestNutritionGoalUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
@@ -16,13 +18,15 @@ import javax.inject.Inject
 
 /**
  * ViewModel gérant le profil, le calcul scientifique des besoins caloriques (Mifflin-St Jeor),
- * les objectifs de macronutriments et la gestion des allergies alimentaires.
+ * les objectifs de macronutriments, la langue et la gestion des allergies alimentaires.
  */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val getNutritionGoalUseCase: GetNutritionGoalUseCase,
     private val saveNutritionGoalUseCase: SaveNutritionGoalUseCase,
-    private val suggestNutritionGoalUseCase: SuggestNutritionGoalUseCase
+    private val suggestNutritionGoalUseCase: SuggestNutritionGoalUseCase,
+    private val observeLanguageUseCase: ObserveLanguageUseCase,
+    private val setLanguageUseCase: SetLanguageUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(ProfileState())
@@ -30,6 +34,25 @@ class ProfileViewModel @Inject constructor(
 
     init {
         loadGoal()
+        observeLanguage()
+    }
+
+    private fun observeLanguage() {
+        observeLanguageUseCase().onEach { result ->
+            if (result is Resource.Success) {
+                val code = result.data ?: "fr"
+                _state.value = _state.value.copy(languageCode = code)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun selectLanguage(languageCode: String) {
+        _state.value = _state.value.copy(languageCode = languageCode)
+        setLanguageUseCase(languageCode).onEach { result ->
+            if (result is Resource.Error) {
+                _state.value = _state.value.copy(error = result.message)
+            }
+        }.launchIn(viewModelScope)
     }
 
     fun loadGoal() {
@@ -57,6 +80,7 @@ class ProfileViewModel @Inject constructor(
                         allergies = goal.allergies,
                         notificationsEnabled = goal.notificationsEnabled,
                         darkModeEnabled = goal.darkModeEnabled,
+                        languageCode = goal.languageCode,
                         error = null
                     )
                 }
@@ -168,7 +192,8 @@ class ProfileViewModel @Inject constructor(
             activityLevel = _state.value.activityLevel,
             goalType = _state.value.goalType,
             notificationsEnabled = _state.value.notificationsEnabled,
-            darkModeEnabled = _state.value.darkModeEnabled
+            darkModeEnabled = _state.value.darkModeEnabled,
+            languageCode = _state.value.languageCode
         )
     }
 
@@ -226,7 +251,8 @@ class ProfileViewModel @Inject constructor(
             activityLevel = _state.value.activityLevel,
             goalType = _state.value.goalType,
             notificationsEnabled = _state.value.notificationsEnabled,
-            darkModeEnabled = _state.value.darkModeEnabled
+            darkModeEnabled = _state.value.darkModeEnabled,
+            languageCode = _state.value.languageCode
         )
 
         saveNutritionGoalUseCase(goalToSave).onEach { result ->

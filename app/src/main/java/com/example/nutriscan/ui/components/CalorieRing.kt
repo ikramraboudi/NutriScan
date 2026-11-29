@@ -16,10 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.PrimaryLightContainer
@@ -88,12 +90,12 @@ fun CalorieRing(
                 color = if (isOverGoal) AlertRed else MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = if (isOverGoal) "kcal en trop" else "kcal restantes",
+                text = if (isOverGoal) stringResource(R.string.kcal_over) else stringResource(R.string.kcal_left),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "sur $goalCalories",
+                text = stringResource(R.string.out_of_kcal, goalCalories),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )

@@ -53,12 +53,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.nutriscan.R
 import com.example.nutriscan.common.compressMealImageUri
 import com.example.nutriscan.ui.theme.DarkScannerBg
 import com.example.nutriscan.ui.theme.PrimaryGreen
@@ -202,7 +204,7 @@ fun MealScanScreen(
                 }
 
                 Text(
-                    text = "Photo de votre plat",
+                    text = stringResource(R.string.meal_scan_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = Color.White
                 )
@@ -218,7 +220,7 @@ fun MealScanScreen(
                 ) {
                     Icon(
                         imageVector = if (state.isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                        contentDescription = "Flash",
+                        contentDescription = null,
                         tint = Color.White
                     )
                 }
@@ -226,7 +228,7 @@ fun MealScanScreen(
 
             // Instruction au-dessus des boutons
             Text(
-                text = "Cadrez votre assiette sous un bon éclairage",
+                text = stringResource(R.string.meal_scan_hint),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = Color.White,
                 modifier = Modifier
@@ -335,14 +337,14 @@ fun MealScanScreen(
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Caméra requise pour l'analyse IA",
+                    text = stringResource(R.string.meal_scan_ai_required),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Prenez en photo votre assiette pour identifier automatiquement les aliments et estimer vos calories.",
+                    text = stringResource(R.string.meal_scan_ai_rationale),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
@@ -352,7 +354,7 @@ fun MealScanScreen(
                     onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                 ) {
-                    Text("Autoriser la caméra")
+                    Text(stringResource(R.string.allow_camera))
                 }
             }
         }

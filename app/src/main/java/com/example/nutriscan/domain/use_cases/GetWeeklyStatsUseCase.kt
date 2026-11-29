@@ -23,7 +23,7 @@ class GetWeeklyStatsUseCase @Inject constructor(
 
     operator fun invoke(endDateStr: String? = null): Flow<Resource<WeeklyStats>> {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        val dayLabelFormat = SimpleDateFormat("EEE", Locale.FRENCH)
+        val dayLabelFormat = SimpleDateFormat("EEE", Locale.getDefault())
 
         val calendar = Calendar.getInstance()
         if (!endDateStr.isNullOrBlank()) {

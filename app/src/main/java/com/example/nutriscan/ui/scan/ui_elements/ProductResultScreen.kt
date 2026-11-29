@@ -61,11 +61,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.nutriscan.R
 import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Product
@@ -118,7 +120,7 @@ fun ProductResultScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Fiche produit",
+                        text = stringResource(R.string.product_detail_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -126,7 +128,7 @@ fun ProductResultScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -154,7 +156,7 @@ fun ProductResultScreen(
                             Icon(imageVector = Icons.Default.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Ajouter à mon journal",
+                                text = stringResource(R.string.add_to_diary_btn),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -235,8 +237,8 @@ private fun ProductDetailContent(
         // Alerte mode hors ligne si produit servi du cache
         if (isCachedOffline) {
             AlertBanner(
-                title = "Données hors ligne",
-                message = "Fiche produit affichée depuis le cache local (connexion internet indisponible).",
+                title = stringResource(R.string.offline_data_title),
+                message = stringResource(R.string.offline_data_msg),
                 type = AlertType.WARNING
             )
         }
@@ -286,7 +288,7 @@ private fun ProductDetailContent(
                 }
                 if (!product.quantity.isNullOrBlank()) {
                     Text(
-                        text = "Quantité : ${product.quantity}",
+                        text = product.quantity,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -296,9 +298,10 @@ private fun ProductDetailContent(
 
         // Bannière d'alerte allergènes
         if (allergenAlerts.isNotEmpty()) {
+            val localizedAlerts = allergenAlerts.map { com.example.nutriscan.ui.components.localizedAllergyLabel(it) }
             AlertBanner(
-                title = "Alerte Allergènes",
-                message = "Contient des ingrédients non compatibles avec votre profil : ${allergenAlerts.joinToString(", ")}",
+                title = stringResource(R.string.allergen_alert_title),
+                message = stringResource(R.string.allergen_alert_msg, localizedAlerts.joinToString(", ")),
                 type = AlertType.ALLERGEN
             )
         }
@@ -313,7 +316,7 @@ private fun ProductDetailContent(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Score Santé NutriScan",
+                        text = stringResource(R.string.health_score_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
 
@@ -382,7 +385,7 @@ private fun ProductDetailContent(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Classifications officielles",
+                    text = stringResource(R.string.official_classifications),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
 
@@ -403,7 +406,7 @@ private fun ProductDetailContent(
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                text = "Groupe NOVA $nova",
+                                text = stringResource(R.string.nova_group_label, nova),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -422,21 +425,21 @@ private fun ProductDetailContent(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Valeurs nutritionnelles (pour 100g)",
+                    text = stringResource(R.string.nutritional_values_100g),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 val nutriments = product.nutriments
-                NutrientRow("Énergie / Calories", "${nutriments.calories.toInt()} kcal", bold = true)
-                NutrientRow("Protéines", "${nutriments.proteins} g")
-                NutrientRow("Glucides", "${nutriments.carbs} g")
-                NutrientRow("  dont sucres", "${nutriments.sugars} g", indent = true)
-                NutrientRow("Matières grasses / Lipides", "${nutriments.fat} g")
-                NutrientRow("  dont acides gras saturés", "${nutriments.saturatedFat} g", indent = true)
-                NutrientRow("Fibres alimentaires", "${nutriments.fiber} g")
-                NutrientRow("Sel", "${nutriments.salt} g")
+                NutrientRow(stringResource(R.string.calories_kcal), "${nutriments.calories.toInt()} kcal", bold = true)
+                NutrientRow(stringResource(R.string.protein), "${nutriments.proteins} g")
+                NutrientRow(stringResource(R.string.carbs), "${nutriments.carbs} g")
+                NutrientRow(stringResource(R.string.nutrients_sugars), "${nutriments.sugars} g", indent = true)
+                NutrientRow(stringResource(R.string.fat), "${nutriments.fat} g")
+                NutrientRow(stringResource(R.string.nutrients_saturated), "${nutriments.saturatedFat} g", indent = true)
+                NutrientRow(stringResource(R.string.nutrients_fibers), "${nutriments.fiber} g")
+                NutrientRow(stringResource(R.string.nutrients_salt), "${nutriments.salt} g")
             }
         }
 
@@ -450,7 +453,7 @@ private fun ProductDetailContent(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Ingrédients",
+                        text = stringResource(R.string.ingredients_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -467,7 +470,7 @@ private fun ProductDetailContent(
         if (alternatives.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Alternatives plus saines",
+                    text = stringResource(R.string.healthier_alternatives),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -530,7 +533,7 @@ private fun AddToDiaryDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Consigner dans le journal",
+                text = stringResource(R.string.add_to_diary_btn),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
         },
@@ -543,7 +546,7 @@ private fun AddToDiaryDialog(
 
                 // Sélecteur de repas
                 Text(
-                    text = "Type de repas :",
+                    text = stringResource(R.string.meal_moment_label),
                     style = MaterialTheme.typography.labelMedium
                 )
                 Row(
@@ -551,10 +554,10 @@ private fun AddToDiaryDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(
-                        MealType.BREAKFAST to "Matin",
-                        MealType.LUNCH to "Midi",
-                        MealType.DINNER to "Soir",
-                        MealType.SNACK to "Collation"
+                        MealType.BREAKFAST to stringResource(R.string.meal_chip_morning),
+                        MealType.LUNCH to stringResource(R.string.meal_chip_noon),
+                        MealType.DINNER to stringResource(R.string.meal_chip_evening),
+                        MealType.SNACK to stringResource(R.string.meal_chip_snack)
                     ).forEach { (type, label) ->
                         FilterChip(
                             selected = selectedMealType == type,
@@ -572,7 +575,7 @@ private fun AddToDiaryDialog(
                 OutlinedTextField(
                     value = gramsText,
                     onValueChange = { gramsText = sanitizeDecimalInput(it) },
-                    label = { Text("Portion consommée (g)") },
+                    label = { Text(stringResource(R.string.portion_g)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
@@ -581,7 +584,7 @@ private fun AddToDiaryDialog(
                 val grams = gramsText.toDoubleOrNull() ?: 0.0
                 val ratio = grams / 100.0
                 Text(
-                    text = "Soit environ ${(product.nutriments.calories * ratio).toInt()} kcal",
+                    text = "≈ ${(product.nutriments.calories * ratio).toInt()} kcal",
                     style = MaterialTheme.typography.bodySmall,
                     color = PrimaryGreen
                 )
@@ -597,12 +600,12 @@ private fun AddToDiaryDialog(
                 enabled = validGrams != null && validGrams > 0.0,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
             ) {
-                Text("Ajouter")
+                Text(stringResource(R.string.add))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Annuler")
+                Text(stringResource(R.string.cancel))
             }
         }
     )

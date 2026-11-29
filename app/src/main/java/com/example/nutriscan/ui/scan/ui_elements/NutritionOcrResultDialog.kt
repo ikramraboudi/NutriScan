@@ -50,12 +50,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.nutriscan.R
 import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Nutriments
@@ -141,11 +143,11 @@ fun NutritionOcrResultDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Tableau Nutritionnel Détecté",
+                                text = stringResource(R.string.ocr_detected_title),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
-                                text = "Extrait via ML Kit Text Recognition",
+                                text = stringResource(R.string.ocr_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -367,10 +369,10 @@ fun NutritionOcrResultDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     listOf(
-                        MealType.BREAKFAST to "Matin",
-                        MealType.LUNCH to "Midi",
-                        MealType.DINNER to "Soir",
-                        MealType.SNACK to "Collation"
+                        MealType.BREAKFAST to stringResource(R.string.meal_chip_morning),
+                        MealType.LUNCH to stringResource(R.string.meal_chip_noon),
+                        MealType.DINNER to stringResource(R.string.meal_chip_evening),
+                        MealType.SNACK to stringResource(R.string.meal_chip_snack)
                     ).forEach { (mealType, label) ->
                         val isSelected = selectedMealType == mealType
                         FilterChip(
@@ -396,7 +398,7 @@ fun NutritionOcrResultDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Re-scanner")
+                        Text(stringResource(R.string.rescan))
                     }
 
                     Button(
@@ -414,7 +416,7 @@ fun NutritionOcrResultDialog(
                     ) {
                         Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Enregistrer")
+                        Text(stringResource(R.string.save))
                     }
                 }
             }

@@ -41,10 +41,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
+import com.example.nutriscan.ui.components.localizedAllergyLabel
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
@@ -91,7 +94,7 @@ fun GoalEditScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Modifier mes objectifs",
+                        text = stringResource(R.string.edit_goals_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -99,7 +102,7 @@ fun GoalEditScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -129,14 +132,14 @@ fun GoalEditScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Données biométriques",
+                        text = stringResource(R.string.biometrics_title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
                     OutlinedTextField(
                         value = state.userName,
                         onValueChange = onUpdateUserName,
-                        label = { Text("Nom affiché") },
+                        label = { Text(stringResource(R.string.display_name)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp)
@@ -150,7 +153,7 @@ fun GoalEditScreen(
                         FilterChip(
                             selected = state.gender.equals("MALE", ignoreCase = true),
                             onClick = { onUpdateGender("MALE") },
-                            label = { Text("Homme") },
+                            label = { Text(stringResource(R.string.male)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
                                 selectedLabelColor = PrimaryGreen
@@ -160,7 +163,7 @@ fun GoalEditScreen(
                         FilterChip(
                             selected = state.gender.equals("FEMALE", ignoreCase = true),
                             onClick = { onUpdateGender("FEMALE") },
-                            label = { Text("Femme") },
+                            label = { Text(stringResource(R.string.female)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
                                 selectedLabelColor = PrimaryGreen
@@ -176,7 +179,7 @@ fun GoalEditScreen(
                         OutlinedTextField(
                             value = state.weightKg,
                             onValueChange = { onUpdateWeight(it.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' }) },
-                            label = { Text("Poids (kg)") },
+                            label = { Text(stringResource(R.string.weight_kg)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
@@ -186,7 +189,7 @@ fun GoalEditScreen(
                         OutlinedTextField(
                             value = state.heightCm,
                             onValueChange = { onUpdateHeight(it.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' }) },
-                            label = { Text("Taille (cm)") },
+                            label = { Text(stringResource(R.string.height_cm)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
@@ -196,7 +199,7 @@ fun GoalEditScreen(
                         OutlinedTextField(
                             value = state.age,
                             onValueChange = { onUpdateAge(it.filter { ch -> ch.isDigit() }) },
-                            label = { Text("Âge") },
+                            label = { Text(stringResource(R.string.age)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
@@ -218,7 +221,7 @@ fun GoalEditScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Niveau d'activité physique",
+                        text = stringResource(R.string.activity_level_title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
@@ -228,11 +231,11 @@ fun GoalEditScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         listOf(
-                            "SEDENTARY" to "Sédentaire",
-                            "LIGHT" to "Léger",
-                            "MODERATE" to "Modéré",
-                            "VERY_ACTIVE" to "Très actif",
-                            "EXTRA_ACTIVE" to "Extra actif"
+                            "SEDENTARY" to stringResource(R.string.activity_sedentary),
+                            "LIGHT" to stringResource(R.string.activity_light),
+                            "MODERATE" to stringResource(R.string.activity_moderate),
+                            "VERY_ACTIVE" to stringResource(R.string.activity_very_active),
+                            "EXTRA_ACTIVE" to stringResource(R.string.activity_extra_active)
                         ).forEach { (code, label) ->
                             FilterChip(
                                 selected = state.activityLevel.equals(code, ignoreCase = true),
@@ -249,7 +252,7 @@ fun GoalEditScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = "Objectif de poids",
+                        text = stringResource(R.string.weight_goal_title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
@@ -258,9 +261,9 @@ fun GoalEditScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf(
-                            "LOSE" to "Perdre",
-                            "MAINTAIN" to "Maintenir",
-                            "GAIN" to "Prendre"
+                            "LOSE" to stringResource(R.string.goal_lose),
+                            "MAINTAIN" to stringResource(R.string.goal_maintain),
+                            "GAIN" to stringResource(R.string.goal_gain)
                         ).forEach { (code, label) ->
                             FilterChip(
                                 selected = state.goalType.equals(code, ignoreCase = true),
@@ -283,7 +286,7 @@ fun GoalEditScreen(
                         Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = null, tint = PrimaryGreen)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "Calculer automatiquement (Mifflin-St Jeor)",
+                            stringResource(R.string.auto_calculate_btn),
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
@@ -303,14 +306,14 @@ fun GoalEditScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Objectifs quotidiens personnalisés",
+                        text = stringResource(R.string.custom_goals_title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
                     OutlinedTextField(
                         value = state.dailyCalories,
                         onValueChange = { onUpdateCalories(it.filter { ch -> ch.isDigit() }) },
-                        label = { Text("Calories cibles (kcal / jour)") },
+                        label = { Text(stringResource(R.string.target_calories)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
@@ -324,7 +327,7 @@ fun GoalEditScreen(
                         OutlinedTextField(
                             value = state.dailyProteins,
                             onValueChange = { onUpdateProteins(it.filter { ch -> ch.isDigit() }) },
-                            label = { Text("Protéines (g)") },
+                            label = { Text(stringResource(R.string.protein_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
@@ -335,7 +338,7 @@ fun GoalEditScreen(
                         OutlinedTextField(
                             value = state.dailyCarbs,
                             onValueChange = { onUpdateCarbs(it.filter { ch -> ch.isDigit() }) },
-                            label = { Text("Glucides (g)") },
+                            label = { Text(stringResource(R.string.carbs_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
@@ -346,7 +349,7 @@ fun GoalEditScreen(
                         OutlinedTextField(
                             value = state.dailyFat,
                             onValueChange = { onUpdateFat(it.filter { ch -> ch.isDigit() }) },
-                            label = { Text("Lipides (g)") },
+                            label = { Text(stringResource(R.string.fat_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
@@ -369,11 +372,11 @@ fun GoalEditScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Allergies et restrictions alimentaires",
+                        text = stringResource(R.string.allergies_title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "Sélectionnez vos allergies pour être alerté automatiquement lors du scan d'un produit incompatible.",
+                        text = stringResource(R.string.allergies_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -390,7 +393,7 @@ fun GoalEditScreen(
                                     FilterChip(
                                         selected = isSelected,
                                         onClick = { onToggleAllergy(allergen) },
-                                        label = { Text(allergen, fontSize = 12.sp) },
+                                        label = { Text(localizedAllergyLabel(allergen), fontSize = 12.sp) },
                                         modifier = Modifier.weight(1f),
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = AlertRed.copy(alpha = 0.15f),
@@ -422,7 +425,7 @@ fun GoalEditScreen(
                 Icon(imageVector = Icons.Default.Check, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Enregistrer mes objectifs",
+                    text = stringResource(R.string.save_goals_btn),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }

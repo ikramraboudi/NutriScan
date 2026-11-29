@@ -26,9 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
 import com.example.nutriscan.ui.theme.MacroProtein
 import com.example.nutriscan.ui.theme.PrimaryGreen
 
@@ -73,13 +75,17 @@ fun StreakWeekRow(
                     )
                     Spacer(modifier = Modifier.padding(start = 6.dp))
                     Text(
-                        text = if (streakDays <= 1) "$streakDays jour consécutif" else "$streakDays jours consécutifs",
+                        text = if (streakDays <= 1) {
+                            stringResource(R.string.streak_single, streakDays)
+                        } else {
+                            stringResource(R.string.streak_plural, streakDays)
+                        },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = "7 derniers jours",
+                    text = stringResource(R.string.last_7_days),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -153,7 +159,7 @@ fun StreakWeekRow(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "• Repas enregistrés (série)   ✓ Objectif atteint (85–115 %)",
+                text = stringResource(R.string.streak_legend),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

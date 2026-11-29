@@ -10,9 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.WarningAmber
@@ -28,9 +30,9 @@ fun ConfidenceChip(
 ) {
     val percentage = (confidence * 100).roundToInt().coerceIn(0, 100)
     val (color, text) = when {
-        percentage >= 80 -> PrimaryGreen to "$percentage% (Sûr)"
-        percentage >= 50 -> WarningAmber to "$percentage% (Moyen)"
-        else -> AlertRed to "$percentage% (Incertain)"
+        percentage >= 80 -> PrimaryGreen to stringResource(R.string.confidence_sure, percentage)
+        percentage >= 50 -> WarningAmber to stringResource(R.string.confidence_medium, percentage)
+        else -> AlertRed to stringResource(R.string.confidence_uncertain, percentage)
     }
 
     Box(

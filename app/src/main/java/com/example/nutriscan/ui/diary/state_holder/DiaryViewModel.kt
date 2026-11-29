@@ -17,6 +17,7 @@ import com.example.nutriscan.domain.use_cases.GetWeeklyStatsUseCase
 import com.example.nutriscan.domain.use_cases.ObserveWaterIntakeUseCase
 import com.example.nutriscan.domain.use_cases.UpdateWaterIntakeUseCase
 import com.example.nutriscan.ui.components.DayStreakInfo
+import com.example.nutriscan.ui.components.shortDayAbbreviation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -252,7 +253,7 @@ class DiaryViewModel @Inject constructor(
                 val stats = result.data
                 val streakInfoList = stats?.days?.map { day ->
                     DayStreakInfo(
-                        dayLetter = day.dayLabel.take(2),
+                        dayLetter = shortDayAbbreviation(day.dayLabel),
                         isCompleted = day.isGoalMet,
                         hasMeals = day.calories > 0,
                         isToday = day.date == todayStr

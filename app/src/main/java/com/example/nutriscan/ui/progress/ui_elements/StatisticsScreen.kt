@@ -48,11 +48,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.DayStat
 import com.example.nutriscan.ui.components.MacroBar
+import com.example.nutriscan.ui.components.shortDayAbbreviation
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
@@ -83,7 +86,7 @@ fun StatisticsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Progression & Statistiques",
+                        text = stringResource(R.string.stats_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -107,27 +110,27 @@ fun StatisticsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 MetricCard(
-                    title = "Moyenne",
+                    title = stringResource(R.string.metric_average),
                     value = "${stats?.averageCalories?.roundToInt() ?: 0}",
-                    unit = "kcal/j",
+                    unit = stringResource(R.string.kcal_per_day_unit),
                     icon = Icons.Default.LocalFireDepartment,
                     color = MacroProtein,
                     modifier = Modifier.weight(1f)
                 )
 
                 MetricCard(
-                    title = "Objectif",
+                    title = stringResource(R.string.metric_goal),
                     value = "${stats?.daysGoalMetCount ?: 0}/7",
-                    unit = "jours",
+                    unit = stringResource(R.string.days_unit),
                     icon = Icons.Default.CheckCircle,
                     color = PrimaryGreen,
                     modifier = Modifier.weight(1f)
                 )
 
                 MetricCard(
-                    title = "Série",
+                    title = stringResource(R.string.metric_streak),
                     value = "${stats?.streakDays ?: 0}",
-                    unit = "jours",
+                    unit = stringResource(R.string.days_unit),
                     icon = Icons.AutoMirrored.Filled.TrendingUp,
                     color = PrimaryDarkGreen,
                     modifier = Modifier.weight(1f)
@@ -143,11 +146,11 @@ fun StatisticsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Apport calorique sur 7 jours",
+                        text = stringResource(R.string.weekly_intake_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "Comparaison avec l'objectif recommandé",
+                        text = stringResource(R.string.weekly_intake_sub),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -172,7 +175,7 @@ fun StatisticsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Moyenne des macronutriments",
+                        text = stringResource(R.string.macros_average_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
 
@@ -182,19 +185,19 @@ fun StatisticsScreen(
                     val avgFat = if (days.isNotEmpty()) days.sumOf { it.fat } / days.size else 0.0
 
                     MacroBar(
-                        name = "Protéines",
+                        name = stringResource(R.string.protein),
                         currentGrams = avgProteins,
                         goalGrams = stats?.goalProteins ?: 130,
                         color = MacroProtein
                     )
                     MacroBar(
-                        name = "Glucides",
+                        name = stringResource(R.string.carbs),
                         currentGrams = avgCarbs,
                         goalGrams = stats?.goalCarbs ?: 220,
                         color = MacroCarbs
                     )
                     MacroBar(
-                        name = "Lipides",
+                        name = stringResource(R.string.fat),
                         currentGrams = avgFat,
                         goalGrams = stats?.goalFat ?: 65,
                         color = MacroFat
@@ -237,11 +240,11 @@ fun StatisticsScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Historique complet des repas",
+                            text = stringResource(R.string.full_meal_history_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "Consultez et supprimez vos repas passés",
+                            text = stringResource(R.string.full_meal_history_sub),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -415,7 +418,7 @@ private fun CalorieBarChart(days: List<DayStat>, goalCalories: Int) {
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = day.dayLabel.take(2),
+                                text = shortDayAbbreviation(day.dayLabel),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -433,13 +436,13 @@ private fun CalorieBarChart(days: List<DayStat>, goalCalories: Int) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Ligne pointillée : obj. $goalCalories kcal",
+                text = stringResource(R.string.dashed_goal_label, goalCalories),
                 fontSize = 11.sp,
                 color = PrimaryGreen,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Vert: Cible • Ambre: Bas • Rouge: Surplus",
+                text = stringResource(R.string.chart_legend),
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

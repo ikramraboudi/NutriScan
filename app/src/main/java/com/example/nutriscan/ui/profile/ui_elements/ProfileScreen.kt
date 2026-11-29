@@ -27,9 +27,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
@@ -38,6 +38,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,12 +56,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.nutriscan.R
 import com.example.nutriscan.common.MealReminderScheduler
 import com.example.nutriscan.domain.models.NutritionGoal
+import com.example.nutriscan.ui.components.localizedAllergyLabel
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedBackground
 import com.example.nutriscan.ui.theme.MacroCarbs
@@ -80,6 +85,7 @@ fun ProfileScreen(
     state: ProfileState,
     onToggleNotifications: (Boolean) -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
+    onSelectLanguage: (String) -> Unit,
     onNavigateToGoalEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -118,10 +124,10 @@ fun ProfileScreen(
     val heightMeters = (goal.heightCm / 100.0).coerceAtLeast(0.5)
     val bmi = goal.weightKg / (heightMeters * heightMeters)
     val bmiCategory = when {
-        bmi < 18.5 -> "Insuffisance pondérale"
-        bmi < 25.0 -> "Poids normal"
-        bmi < 30.0 -> "Surpoids"
-        else -> "Obésité"
+        bmi < 18.5 -> stringResource(R.string.bmi_underweight)
+        bmi < 25.0 -> stringResource(R.string.bmi_normal)
+        bmi < 30.0 -> stringResource(R.string.bmi_overweight)
+        else -> stringResource(R.string.bmi_obese)
     }
 
     Scaffold(
@@ -130,7 +136,7 @@ fun ProfileScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Mon Profil",
+                        text = stringResource(R.string.profile_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -179,11 +185,16 @@ fun ProfileScreen(
 
                         Column {
                             Text(
-                                text = goal.userName.ifBlank { "Utilisateur NutriScan" },
+                                text = goal.userName.ifBlank { stringResource(R.string.default_user_name) },
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                             )
+                            val genderText = if (goal.gender.equals("MALE", ignoreCase = true)) {
+                                stringResource(R.string.male)
+                            } else {
+                                stringResource(R.string.female)
+                            }
                             Text(
-                                text = "${if (goal.gender.equals("MALE", ignoreCase = true)) "Homme" else "Femme"} • ${goal.age} ans",
+                                text = "$genderText • ${stringResource(R.string.years_old, goal.age)}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -197,9 +208,9 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        BioChip("Poids", "${goal.weightKg.toInt()} kg")
-                        BioChip("Taille", "${goal.heightCm.toInt()} cm")
-                        BioChip("IMC", String.format(Locale.US, "%.1f", bmi), subtitle = bmiCategory)
+                        BioChip(stringResource(R.string.weight), "${goal.weightKg.toInt()} kg")
+                        BioChip(stringResource(R.string.height), "${goal.heightCm.toInt()} cm")
+                        BioChip(stringResource(R.string.bmi), String.format(Locale.US, "%.1f", bmi), subtitle = bmiCategory)
                     }
                 }
             }
@@ -218,7 +229,7 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Objectifs quotidiens",
+                            text = stringResource(R.string.daily_goals),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Button(
@@ -228,14 +239,14 @@ fun ProfileScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Edit, contentDescription = null, tint = PrimaryDarkGreen, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Modifier", color = PrimaryDarkGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.edit), color = PrimaryDarkGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "${goal.dailyCalories} kcal / jour",
+                        text = stringResource(R.string.kcal_per_day, goal.dailyCalories),
                         style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = PrimaryGreen
                     )
@@ -247,9 +258,9 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        GoalMacroPill("Protéines", "${goal.dailyProteinsGrams}g", MacroProtein)
-                        GoalMacroPill("Glucides", "${goal.dailyCarbsGrams}g", MacroCarbs)
-                        GoalMacroPill("Lipides", "${goal.dailyFatGrams}g", MacroFat)
+                        GoalMacroPill(stringResource(R.string.protein), "${goal.dailyProteinsGrams}g", MacroProtein)
+                        GoalMacroPill(stringResource(R.string.carbs), "${goal.dailyCarbsGrams}g", MacroCarbs)
+                        GoalMacroPill(stringResource(R.string.fat), "${goal.dailyFatGrams}g", MacroFat)
                     }
                 }
             }
@@ -271,7 +282,7 @@ fun ProfileScreen(
                             Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = AlertRed, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Allergènes surveillés",
+                                text = stringResource(R.string.monitored_allergens),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -281,7 +292,7 @@ fun ProfileScreen(
 
                     if (goal.allergies.isEmpty()) {
                         Text(
-                            text = "Aucun allergène renseigné. Cliquez sur Modifier pour être averti lors du scan de produits incompatibles.",
+                            text = stringResource(R.string.no_allergens_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -299,7 +310,7 @@ fun ProfileScreen(
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        text = allergy,
+                                        text = localizedAllergyLabel(allergy),
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                         color = AlertRed
                                     )
@@ -310,7 +321,7 @@ fun ProfileScreen(
                 }
             }
 
-            // Paramètres & Préférences
+            // Paramètres & Préférences (Rappels, Mode sombre, Langue)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -319,7 +330,7 @@ fun ProfileScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Préférences de l'application",
+                        text = stringResource(R.string.app_preferences),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
 
@@ -333,7 +344,7 @@ fun ProfileScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(imageVector = Icons.Default.Notifications, contentDescription = null, tint = PrimaryGreen)
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Rappels de repas", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.meal_reminders), style = MaterialTheme.typography.bodyMedium)
                         }
                         Switch(
                             checked = state.notificationsEnabled,
@@ -369,13 +380,45 @@ fun ProfileScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(imageVector = Icons.Default.DarkMode, contentDescription = null, tint = PrimaryGreen)
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Mode sombre", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.dark_mode), style = MaterialTheme.typography.bodyMedium)
                         }
                         Switch(
                             checked = state.darkModeEnabled,
                             onCheckedChange = onToggleDarkMode,
                             colors = SwitchDefaults.colors(checkedThumbColor = PrimaryGreen)
                         )
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceVariant)
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(imageVector = Icons.Default.Language, contentDescription = null, tint = PrimaryGreen)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(stringResource(R.string.app_language), style = MaterialTheme.typography.bodyMedium)
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(
+                            "fr" to stringResource(R.string.lang_fr),
+                            "ar" to stringResource(R.string.lang_ar),
+                            "en" to stringResource(R.string.lang_en)
+                        ).forEach { (code, label) ->
+                            FilterChip(
+                                selected = state.languageCode.equals(code, ignoreCase = true),
+                                onClick = { onSelectLanguage(code) },
+                                label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
+                                    selectedLabelColor = PrimaryGreen
+                                )
+                            )
+                        }
                     }
                 }
             }

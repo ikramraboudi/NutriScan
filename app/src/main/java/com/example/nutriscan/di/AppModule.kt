@@ -18,6 +18,8 @@ import com.example.nutriscan.data.repositories.MealRepository
 import com.example.nutriscan.data.repositories.MealRepositoryImpl
 import com.example.nutriscan.data.repositories.ProductRepository
 import com.example.nutriscan.data.repositories.ProductRepositoryImpl
+import com.example.nutriscan.data.repositories.ProfileRepository
+import com.example.nutriscan.data.repositories.ProfileRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -117,5 +119,13 @@ object AppModule {
         app: Application
     ): HydrationRepository {
         return HydrationRepositoryImpl(app)
+    }
+
+    @Provides
+    @Singleton
+    fun provideProfileRepository(
+        nutritionGoalDao: NutritionGoalDao
+    ): ProfileRepository {
+        return ProfileRepositoryImpl(nutritionGoalDao)
     }
 }

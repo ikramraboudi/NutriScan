@@ -47,10 +47,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.ProductCard
@@ -104,7 +106,7 @@ fun SearchScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Rechercher un aliment",
+                        text = stringResource(R.string.search_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -112,7 +114,7 @@ fun SearchScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -120,7 +122,7 @@ fun SearchScreen(
                     IconButton(onClick = onNavigateToScanHistory) {
                         Icon(
                             imageVector = Icons.Default.History,
-                            contentDescription = "Produits scannés"
+                            contentDescription = stringResource(R.string.scanned_products_title)
                         )
                     }
                 },
@@ -142,11 +144,11 @@ fun SearchScreen(
                 onValueChange = {
                     searchQuery = it
                 },
-                placeholder = { Text("Nom de produit ou marque...") },
+                placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
-                        contentDescription = "Rechercher",
+                        contentDescription = stringResource(R.string.search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
@@ -159,7 +161,7 @@ fun SearchScreen(
                         }) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "Effacer"
+                                contentDescription = null
                             )
                         }
                     }
@@ -188,7 +190,7 @@ fun SearchScreen(
             // Suggestions de recherche rapides
             if (searchQuery.isBlank() && state.searchResults.isEmpty()) {
                 Text(
-                    text = "Suggestions populaires",
+                    text = stringResource(R.string.popular_suggestions),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -238,8 +240,8 @@ fun SearchScreen(
                     }
                     searchQuery.isNotBlank() && state.searchResults.isEmpty() -> {
                         EmptyView(
-                            title = "Aucun produit trouvé",
-                            subtitle = "Vérifiez l'orthographe ou essayez un mot-clé plus générique.",
+                            title = stringResource(R.string.no_product_found),
+                            subtitle = stringResource(R.string.no_product_found_sub),
                             icon = Icons.Default.Search
                         )
                     }
@@ -251,7 +253,7 @@ fun SearchScreen(
                             ) {
                                 item {
                                     Text(
-                                        text = "Produits scannés récemment (${state.scanHistory.size})",
+                                        text = stringResource(R.string.recent_scans_title, state.scanHistory.size),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -265,8 +267,8 @@ fun SearchScreen(
                             }
                         } else {
                             EmptyView(
-                                title = "Recherchez un aliment",
-                                subtitle = "Tapez le nom d'un aliment, d'une recette ou d'une marque pour consulter sa composition nutritionnelle.",
+                                title = stringResource(R.string.search_empty_title),
+                                subtitle = stringResource(R.string.search_empty_sub),
                                 icon = Icons.Default.Fastfood
                             )
                         }

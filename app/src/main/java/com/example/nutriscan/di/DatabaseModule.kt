@@ -34,6 +34,14 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE nutrition_goals ADD COLUMN languageCode TEXT NOT NULL DEFAULT 'fr'"
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(app: Application): NutriScanLocalDB {
@@ -41,7 +49,7 @@ object DatabaseModule {
             app,
             NutriScanLocalDB::class.java,
             Constants.DATABASE_NAME
-        ).addMigrations(MIGRATION_1_2)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .fallbackToDestructiveMigration()
             .build()
     }

@@ -40,9 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.ui.components.AlertBanner
 import com.example.nutriscan.ui.components.AlertType
@@ -80,18 +82,16 @@ fun HomeScreen(
     val summary = state.dailySummary
     val scrollState = rememberScrollState()
 
-    val formattedDate = remember {
-        val sdf = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
+    val formattedDate = remember(Locale.getDefault()) {
+        val sdf = SimpleDateFormat("EEEE d MMMM", Locale.getDefault())
         sdf.format(Date()).replaceFirstChar { it.uppercase() }
     }
 
-    val greetingTitle = remember(state.userName) {
-        val cleanName = state.userName.trim()
-        if (cleanName.isBlank() || cleanName == "Utilisateur NutriScan") {
-            "Bonjour ! 👋"
-        } else {
-            "Bonjour $cleanName ! 👋"
-        }
+    val cleanName = state.userName.trim()
+    val greetingTitle = if (cleanName.isBlank() || cleanName == "Utilisateur NutriScan") {
+        stringResource(R.string.greeting_default)
+    } else {
+        stringResource(R.string.greeting_named, cleanName)
     }
 
     Column(
@@ -130,7 +130,7 @@ fun HomeScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Rechercher",
+                    contentDescription = stringResource(R.string.search),
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -147,12 +147,12 @@ fun HomeScreen(
                 modifier = Modifier.padding(18.dp)
             ) {
                 Text(
-                    text = "Ajoutez votre repas",
+                    text = stringResource(R.string.quick_add_meal_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = Color.White
                 )
                 Text(
-                    text = "Scannez un code-barres ou prenez une photo de votre plat",
+                    text = stringResource(R.string.quick_add_meal_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f)
                 )
@@ -183,7 +183,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Code-barres",
+                                text = stringResource(R.string.action_barcode),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = PrimaryDarkGreen
                             )
@@ -210,7 +210,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Photo IA",
+                                text = stringResource(R.string.action_photo_ai),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = Color.White
                             )
@@ -235,7 +235,7 @@ fun HomeScreen(
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
-                    text = "Bilan de la journée",
+                    text = stringResource(R.string.daily_summary_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -263,19 +263,19 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         MacroBar(
-                            name = "Protéines",
+                            name = stringResource(R.string.protein),
                             currentGrams = summary?.totalProteins ?: 0.0,
                             goalGrams = summary?.goalProteins ?: 130,
                             color = MacroProtein
                         )
                         MacroBar(
-                            name = "Glucides",
+                            name = stringResource(R.string.carbs),
                             currentGrams = summary?.totalCarbs ?: 0.0,
                             goalGrams = summary?.goalCarbs ?: 220,
                             color = MacroCarbs
                         )
                         MacroBar(
-                            name = "Lipides",
+                            name = stringResource(R.string.fat),
                             currentGrams = summary?.totalFat ?: 0.0,
                             goalGrams = summary?.goalFat ?: 65,
                             color = MacroFat
@@ -299,7 +299,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Conseils du jour",
+                    text = stringResource(R.string.daily_tips_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -325,13 +325,13 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Repas d'aujourd'hui",
+                    text = stringResource(R.string.today_meals_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 TextButton(onClick = onNavigateToDiary) {
                     Text(
-                        text = "Voir le journal",
+                        text = stringResource(R.string.see_diary),
                         color = PrimaryGreen,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -357,12 +357,12 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Aucun aliment consigné aujourd'hui",
+                            text = stringResource(R.string.no_meals_today),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = PrimaryDarkGreen
                         )
                         Text(
-                            text = "Scannez un code-barres ou prenez une photo pour démarrer !",
+                            text = stringResource(R.string.no_meals_today_sub),
                             style = MaterialTheme.typography.bodySmall,
                             color = PrimaryDarkGreen.copy(alpha = 0.8f)
                         )
@@ -383,7 +383,11 @@ fun HomeScreen(
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) {
                         Text(
-                            text = "et $extraCount autre${if (extraCount > 1) "s" else ""} aliment${if (extraCount > 1) "s" else ""} dans le journal →",
+                            text = if (extraCount == 1) {
+                                stringResource(R.string.more_meals_singular, extraCount)
+                            } else {
+                                stringResource(R.string.more_meals_plural, extraCount)
+                            },
                             color = PrimaryGreen,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -426,13 +430,13 @@ private fun HydrationCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Hydratation du jour",
+                        text = stringResource(R.string.hydration_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = "$waterMl / $waterGoalMl ml",
+                    text = stringResource(R.string.hydration_value, waterMl, waterGoalMl),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = waterColor
                 )

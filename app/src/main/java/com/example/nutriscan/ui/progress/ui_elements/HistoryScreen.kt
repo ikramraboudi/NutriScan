@@ -29,8 +29,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.MealCard
@@ -65,7 +67,7 @@ fun HistoryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Historique des repas",
+                        text = stringResource(R.string.history_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -73,7 +75,7 @@ fun HistoryScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -85,12 +87,13 @@ fun HistoryScreen(
     ) { innerPadding ->
         if (entries.isEmpty()) {
             EmptyView(
-                title = "Historique vide",
-                subtitle = "Les aliments et repas que vous enregistrez apparaîtront ici chronologiquement.",
+                title = stringResource(R.string.history_empty_title),
+                subtitle = stringResource(R.string.history_empty_sub),
                 icon = Icons.Default.History,
                 modifier = Modifier.padding(innerPadding)
             )
         } else {
+            val todayLabel = stringResource(R.string.today)
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -110,7 +113,7 @@ fun HistoryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = formatDateHeader(dateStr),
+                                text = formatDateHeader(dateStr, todayLabel),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onBackground
                             )
@@ -139,14 +142,14 @@ fun HistoryScreen(
     }
 }
 
-private fun formatDateHeader(dateStr: String): String {
+private fun formatDateHeader(dateStr: String, todayLabel: String): String {
     return try {
         val sdfInput = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val todayStr = sdfInput.format(Date())
         if (dateStr == todayStr) {
-            "Aujourd'hui"
+            todayLabel
         } else {
-            val sdfOutput = SimpleDateFormat("EEEE d MMMM yyyy", Locale.FRENCH)
+            val sdfOutput = SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault())
             val parsed = sdfInput.parse(dateStr)
             parsed?.let { sdfOutput.format(it).replaceFirstChar { ch -> ch.uppercase() } } ?: dateStr
         }
