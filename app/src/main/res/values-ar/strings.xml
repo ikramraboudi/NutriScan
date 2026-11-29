@@ -287,4 +287,9 @@
     <string name="diary_balance_over">تجاوز الهدف (%1$d٪)</string>
     <string name="diary_meal_count_single">عنصر واحد</string>
     <string name="diary_meal_count_plural">%1$d عناصر</string>
+    <string name="splash_title_line1">دليلك اليومي</string>
+    <string name="splash_title_pre_badge">نحو</string>
+    <string name="splash_title_highlight">تغذية</string>
+    <string name="splash_title_line3">أذكى وأصح.</string>
+    <string name="splash_get_started">ابدأ</string>
 </resources>

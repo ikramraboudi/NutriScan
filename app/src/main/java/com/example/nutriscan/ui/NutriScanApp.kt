@@ -1,5 +1,6 @@
 package com.example.nutriscan.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -9,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,105 +41,118 @@ fun NutriScanApp(
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val authState by authViewModel.state
+    var showWelcomeSplash by rememberSaveable { mutableStateOf(true) }
 
-    if (authState.isCheckingSession) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = PrimaryGreen)
+    Crossfade(
+        targetState = showWelcomeSplash,
+        label = "splash_gate"
+    ) { showingSplash ->
+        if (showingSplash) {
+            SplashScreen(
+                onGetStarted = { showWelcomeSplash = false }
+            )
+            return@Crossfade
         }
-        return
-    }
 
-    val activeUser = authState.currentUser
-    if (activeUser == null) {
-        val authNavController = rememberNavController()
-        NavHost(
-            navController = authNavController,
-            startDestination = Screen.Login.route,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            composable(Screen.Login.route) {
-                LoginScreen(
-                    state = authState,
-                    onIdentifierChange = authViewModel::onIdentifierChange,
-                    onPasswordChange = authViewModel::onPasswordChange,
-                    onSelectLanguage = authViewModel::selectLanguage,
-                    onLoginClick = authViewModel::login,
-                    onNavigateToRegister = {
-                        authViewModel.clearFormErrors()
-                        authNavController.navigate(Screen.Register.route)
-                    }
-                )
+        if (authState.isCheckingSession) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = PrimaryGreen)
             }
-            composable(Screen.Register.route) {
-                RegisterScreen(
-                    state = authState,
-                    onFullNameChange = authViewModel::onFullNameChange,
-                    onUsernameChange = authViewModel::onUsernameChange,
-                    onEmailChange = authViewModel::onEmailChange,
-                    onPasswordChange = authViewModel::onPasswordChange,
-                    onConfirmPasswordChange = authViewModel::onConfirmPasswordChange,
-                    onRegisterClick = authViewModel::register,
-                    onNavigateToLogin = {
-                        authViewModel.clearFormErrors()
-                        authNavController.popBackStack()
-                    }
-                )
-            }
+            return@Crossfade
         }
-        return
-    }
 
-    // key(activeUser.userId) force la recréation des ViewModels contextuels lors d'un changement de compte
-    key(activeUser.userId) {
-        val context = LocalContext.current
-        val connectivityObserver = remember { NetworkConnectivityObserver(context) }
-        val isOnline by connectivityObserver.isOnline.collectAsState(initial = true)
-
-        val navController = rememberNavController()
-        val navBackStackEntry by navController.currentBackStackEntryAsState()
-        val currentRoute = navBackStackEntry?.destination?.route
-
-        val showBottomBar = currentRoute in listOf(
-            Screen.Home.route,
-            Screen.Diary.route,
-            Screen.Progress.route,
-            Screen.Profile.route
-        )
-
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                OfflineBanner(isOffline = !isOnline)
-            },
-            bottomBar = {
-                if (showBottomBar) {
-                    NutriBottomBar(
-                        currentRoute = currentRoute,
-                        onNavigate = { targetRoute ->
-                            if (targetRoute == Screen.Scanner.route) {
-                                navController.navigate(Screen.Scanner.route)
-                            } else {
-                                navController.navigate(targetRoute) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
+        val activeUser = authState.currentUser
+        if (activeUser == null) {
+            val authNavController = rememberNavController()
+            NavHost(
+                navController = authNavController,
+                startDestination = Screen.Login.route,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                composable(Screen.Login.route) {
+                    LoginScreen(
+                        state = authState,
+                        onIdentifierChange = authViewModel::onIdentifierChange,
+                        onPasswordChange = authViewModel::onPasswordChange,
+                        onSelectLanguage = authViewModel::selectLanguage,
+                        onLoginClick = authViewModel::login,
+                        onNavigateToRegister = {
+                            authViewModel.clearFormErrors()
+                            authNavController.navigate(Screen.Register.route)
+                        }
+                    )
+                }
+                composable(Screen.Register.route) {
+                    RegisterScreen(
+                        state = authState,
+                        onFullNameChange = authViewModel::onFullNameChange,
+                        onUsernameChange = authViewModel::onUsernameChange,
+                        onEmailChange = authViewModel::onEmailChange,
+                        onPasswordChange = authViewModel::onPasswordChange,
+                        onConfirmPasswordChange = authViewModel::onConfirmPasswordChange,
+                        onRegisterClick = authViewModel::register,
+                        onNavigateToLogin = {
+                            authViewModel.clearFormErrors()
+                            authNavController.popBackStack()
                         }
                     )
                 }
             }
-        ) { innerPadding ->
-            NutriScanNavHost(
-                navController = navController,
-                onLogout = authViewModel::logout,
-                modifier = Modifier.padding(innerPadding)
+            return@Crossfade
+        }
+
+        // key(activeUser.userId) force la recréation des ViewModels contextuels lors d'un changement de compte
+        key(activeUser.userId) {
+            val context = LocalContext.current
+            val connectivityObserver = remember { NetworkConnectivityObserver(context) }
+            val isOnline by connectivityObserver.isOnline.collectAsState(initial = true)
+
+            val navController = rememberNavController()
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentRoute = navBackStackEntry?.destination?.route
+
+            val showBottomBar = currentRoute in listOf(
+                Screen.Home.route,
+                Screen.Diary.route,
+                Screen.Progress.route,
+                Screen.Profile.route
             )
+
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                topBar = {
+                    OfflineBanner(isOffline = !isOnline)
+                },
+                bottomBar = {
+                    if (showBottomBar) {
+                        NutriBottomBar(
+                            currentRoute = currentRoute,
+                            onNavigate = { targetRoute ->
+                                if (targetRoute == Screen.Scanner.route) {
+                                    navController.navigate(Screen.Scanner.route)
+                                } else {
+                                    navController.navigate(targetRoute) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            ) { innerPadding ->
+                NutriScanNavHost(
+                    navController = navController,
+                    onLogout = authViewModel::logout,
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
         }
     }
 }

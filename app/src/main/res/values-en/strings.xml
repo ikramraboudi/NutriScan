@@ -287,4 +287,9 @@
     <string name="diary_balance_over">Above goal (%1$d%%)</string>
     <string name="diary_meal_count_single">1 item</string>
     <string name="diary_meal_count_plural">%1$d items</string>
+    <string name="splash_title_line1">Your Daily Guide</string>
+    <string name="splash_title_pre_badge">to</string>
+    <string name="splash_title_highlight">Smarter</string>
+    <string name="splash_title_line3">Eating.</string>
+    <string name="splash_get_started">Get Started</string>
 </resources>

@@ -287,4 +287,9 @@
     <string name="diary_balance_over">Objectif dépassé (%1$d %%)</string>
     <string name="diary_meal_count_single">1 aliment</string>
     <string name="diary_meal_count_plural">%1$d aliments</string>
+    <string name="splash_title_line1">Votre Guide Quotidien</string>
+    <string name="splash_title_pre_badge">pour</string>
+    <string name="splash_title_highlight">Manger</string>
+    <string name="splash_title_line3">Plus Sainement.</string>
+    <string name="splash_get_started">Commencer</string>
 </resources>
