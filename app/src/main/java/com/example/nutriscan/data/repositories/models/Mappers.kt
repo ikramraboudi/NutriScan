@@ -8,6 +8,9 @@ import com.example.nutriscan.domain.models.Nutriments
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.domain.models.NutriScore
 import com.example.nutriscan.domain.models.Product
+import com.example.nutriscan.domain.models.ReminderCategory
+import com.example.nutriscan.domain.models.ReminderPlan
+import com.example.nutriscan.domain.models.ReminderSlot
 
 /**
  * Fonctions de mapping convertissant les modèles de repository en modèles métier (domain).
@@ -96,6 +99,8 @@ fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
         activityLevel = activityLevel,
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
+        walkRemindersEnabled = walkRemindersEnabled,
+        waterRemindersEnabled = waterRemindersEnabled,
         darkModeEnabled = darkModeEnabled,
         languageCode = languageCode,
         userId = userId
@@ -119,6 +124,8 @@ fun NutritionGoal.toNutritionGoalData(): NutritionGoalData {
         activityLevel = activityLevel,
         goalType = goalType,
         notificationsEnabled = notificationsEnabled,
+        walkRemindersEnabled = walkRemindersEnabled,
+        waterRemindersEnabled = waterRemindersEnabled,
         darkModeEnabled = darkModeEnabled,
         languageCode = languageCode,
         userId = userId
@@ -135,5 +142,37 @@ fun DetectedFoodData.toDetectedFood(): DetectedFood {
         carbs = carbs,
         fat = fat,
         confidence = confidence
+    )
+}
+
+/** Convertit un créneau de rappel métier vers sa représentation data. */
+fun ReminderSlot.toReminderSlotData(): ReminderSlotData {
+    return ReminderSlotData(
+        requestCode = requestCode,
+        hourOfDay = hourOfDay,
+        minute = minute,
+        category = when (category) {
+            ReminderCategory.MEAL -> ReminderCategoryData.MEAL
+            ReminderCategory.WALK -> ReminderCategoryData.WALK
+            ReminderCategory.WATER -> ReminderCategoryData.WATER
+        }
+    )
+}
+
+/** Convertit le plan complet des rappels métier vers ReminderPlanData. */
+fun ReminderPlan.toReminderPlanData(): ReminderPlanData {
+    return ReminderPlanData(
+        mealRemindersEnabled = mealRemindersEnabled,
+        walkRemindersEnabled = walkRemindersEnabled,
+        waterRemindersEnabled = waterRemindersEnabled,
+        activityLevelCode = activityLevelCode,
+        languageCode = languageCode,
+        walkDurationMinutes = walkConfig.durationMinutes,
+        walkTargetSteps = walkConfig.targetSteps,
+        walkSlots = walkConfig.slots.map { it.toReminderSlotData() },
+        waterGoalMl = waterConfig.dailyGoalMl,
+        consumedWaterTodayMl = waterConfig.consumedTodayMl,
+        remainingWaterMl = waterConfig.remainingMl,
+        waterSlots = waterConfig.slots.map { it.toReminderSlotData() }
     )
 }

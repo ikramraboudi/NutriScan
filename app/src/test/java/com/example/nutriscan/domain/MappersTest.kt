@@ -119,6 +119,8 @@ class MappersTest {
             activityLevel = "MODERATE",
             goalType = "MAINTAIN",
             notificationsEnabled = true,
+            walkRemindersEnabled = false,
+            waterRemindersEnabled = true,
             darkModeEnabled = false
         )
 
@@ -128,6 +130,8 @@ class MappersTest {
         assertEquals(150, domainGoal.dailyProteinsGrams)
         assertEquals(2, domainGoal.allergies.size)
         assertEquals("MALE", domainGoal.gender)
+        assertEquals(false, domainGoal.walkRemindersEnabled)
+        assertEquals(true, domainGoal.waterRemindersEnabled)
 
         val mappedBackGoalData = domainGoal.toNutritionGoalData()
 
@@ -135,6 +139,8 @@ class MappersTest {
         assertEquals(originalGoalData.dailyProteinsGrams, mappedBackGoalData.dailyProteinsGrams)
         assertEquals(originalGoalData.allergies, mappedBackGoalData.allergies)
         assertEquals(originalGoalData.activityLevel, mappedBackGoalData.activityLevel)
+        assertEquals(false, mappedBackGoalData.walkRemindersEnabled)
+        assertEquals(true, mappedBackGoalData.waterRemindersEnabled)
     }
 
     @Test

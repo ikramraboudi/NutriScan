@@ -189,6 +189,18 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_5_6 = object : Migration(5, 6) {
+        // Ajoute les préférences de rappels marche et hydratation sur nutrition_goals (v5 -> v6)
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `nutrition_goals` ADD COLUMN `walkRemindersEnabled` INTEGER NOT NULL DEFAULT 1"
+            )
+            db.execSQL(
+                "ALTER TABLE `nutrition_goals` ADD COLUMN `waterRemindersEnabled` INTEGER NOT NULL DEFAULT 1"
+            )
+        }
+    }
+
     /** Construit l'instance unique de la base Room avec toutes ses migrations. */
     @Provides
     @Singleton
@@ -197,7 +209,7 @@ object DatabaseModule {
             app,
             NutriScanLocalDB::class.java,
             Constants.DATABASE_NAME
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .fallbackToDestructiveMigration()
             .build()
     }

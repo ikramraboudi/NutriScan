@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DarkMode
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -83,6 +86,8 @@ import coil.request.ImageRequest
 import com.example.nutriscan.R
 import com.example.nutriscan.common.MealReminderScheduler
 import com.example.nutriscan.domain.models.NutritionGoal
+import com.example.nutriscan.domain.models.ReminderCategory
+import com.example.nutriscan.ui.components.localizedActivityLabel
 import com.example.nutriscan.ui.components.localizedAllergyLabel
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedDarkBorder
@@ -107,6 +112,9 @@ import java.util.Locale
 fun ProfileScreen(
     state: ProfileState,
     onToggleNotifications: (Boolean) -> Unit,
+    onToggleWalkReminders: (Boolean) -> Unit = {},
+    onToggleWaterReminders: (Boolean) -> Unit = {},
+    onSyncReminders: () -> Unit = {},
     onToggleDarkMode: (Boolean) -> Unit,
     onSelectLanguage: (String) -> Unit,
     onNavigateToGoalEdit: () -> Unit,
@@ -120,6 +128,7 @@ fun ProfileScreen(
     val scrollState = rememberScrollState()
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showPhotoOptionsDialog by remember { mutableStateOf(false) }
+    var pendingPermissionCategory by remember { mutableStateOf<ReminderCategory?>(null) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -132,25 +141,49 @@ fun ProfileScreen(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
+        val category = pendingPermissionCategory ?: ReminderCategory.MEAL
+        pendingPermissionCategory = null
         if (isGranted) {
-            onToggleNotifications(true)
-            MealReminderScheduler.scheduleDailyReminders(context)
+            when (category) {
+                ReminderCategory.MEAL -> {
+                    onToggleNotifications(true)
+                    MealReminderScheduler.scheduleDailyReminders(context)
+                }
+                ReminderCategory.WALK -> onToggleWalkReminders(true)
+                ReminderCategory.WATER -> onToggleWaterReminders(true)
+            }
+            onSyncReminders()
         } else {
-            onToggleNotifications(false)
-            MealReminderScheduler.cancelDailyReminders(context)
+            when (category) {
+                ReminderCategory.MEAL -> {
+                    onToggleNotifications(false)
+                    MealReminderScheduler.cancelDailyReminders(context)
+                }
+                ReminderCategory.WALK -> onToggleWalkReminders(false)
+                ReminderCategory.WATER -> onToggleWaterReminders(false)
+            }
         }
     }
 
-    LaunchedEffect(state.notificationsEnabled) {
-        if (state.notificationsEnabled) {
-            val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-            if (hasPermission) {
+    val hasNotificationPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+
+    LaunchedEffect(
+        state.notificationsEnabled,
+        state.walkRemindersEnabled,
+        state.waterRemindersEnabled,
+        state.activityLevel
+    ) {
+        if (hasNotificationPermission) {
+            if (state.notificationsEnabled) {
                 MealReminderScheduler.scheduleDailyReminders(context)
+            } else {
+                MealReminderScheduler.cancelDailyReminders(context)
             }
+            onSyncReminders()
         } else {
             MealReminderScheduler.cancelDailyReminders(context)
         }
@@ -450,39 +483,67 @@ fun ProfileScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.Notifications, contentDescription = null, tint = PrimaryGreen)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(stringResource(R.string.meal_reminders), style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Switch(
-                            checked = state.notificationsEnabled,
-                            onCheckedChange = { enabled ->
-                                if (enabled) {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                        ContextCompat.checkSelfPermission(
-                                            context,
-                                            Manifest.permission.POST_NOTIFICATIONS
-                                        ) != PackageManager.PERMISSION_GRANTED
-                                    ) {
-                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        onToggleNotifications(true)
+                    val handleReminderSwitch: (ReminderCategory, Boolean) -> Unit = { category, enabled ->
+                        if (enabled && !hasNotificationPermission) {
+                            pendingPermissionCategory = category
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            when (category) {
+                                ReminderCategory.MEAL -> {
+                                    onToggleNotifications(enabled)
+                                    if (enabled) {
                                         MealReminderScheduler.scheduleDailyReminders(context)
+                                    } else {
+                                        MealReminderScheduler.cancelDailyReminders(context)
                                     }
-                                } else {
-                                    onToggleNotifications(false)
-                                    MealReminderScheduler.cancelDailyReminders(context)
                                 }
-                            },
-                            colors = SwitchDefaults.colors(checkedThumbColor = PrimaryGreen)
-                        )
+                                ReminderCategory.WALK -> onToggleWalkReminders(enabled)
+                                ReminderCategory.WATER -> onToggleWaterReminders(enabled)
+                            }
+                        }
                     }
+
+                    PreferenceReminderRow(
+                        icon = Icons.Default.Notifications,
+                        iconTint = PrimaryGreen,
+                        title = stringResource(R.string.meal_reminders),
+                        subtitle = stringResource(R.string.meal_reminders_sub),
+                        checked = state.notificationsEnabled,
+                        onCheckedChange = { enabled ->
+                            handleReminderSwitch(ReminderCategory.MEAL, enabled)
+                        }
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceVariant)
+
+                    PreferenceReminderRow(
+                        icon = Icons.AutoMirrored.Filled.DirectionsWalk,
+                        iconTint = PrimaryGreen,
+                        title = stringResource(R.string.walk_reminders),
+                        subtitle = stringResource(
+                            R.string.walk_reminders_sub,
+                            localizedActivityLabel(goal.activityLevel),
+                            state.walkDurationMinutes,
+                            state.walkTargetSteps
+                        ),
+                        checked = state.walkRemindersEnabled,
+                        onCheckedChange = { enabled ->
+                            handleReminderSwitch(ReminderCategory.WALK, enabled)
+                        }
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceVariant)
+
+                    PreferenceReminderRow(
+                        icon = Icons.Default.WaterDrop,
+                        iconTint = Color(0xFF0284C7),
+                        title = stringResource(R.string.water_reminders),
+                        subtitle = stringResource(R.string.water_reminders_sub),
+                        checked = state.waterRemindersEnabled,
+                        onCheckedChange = { enabled ->
+                            handleReminderSwitch(ReminderCategory.WATER, enabled)
+                        }
+                    )
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceVariant)
 
@@ -653,6 +714,49 @@ private fun BioChip(title: String, value: String, subtitle: String? = null) {
         if (subtitle != null) {
             Text(text = subtitle, fontSize = 9.sp, color = PrimaryGreen, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+/** Ligne réutilisable affichant un interrupteur de rappel (repas, marche ou hydratation) avec sous-titre. */
+@Composable
+private fun PreferenceReminderRow(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = iconTint)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(checkedThumbColor = PrimaryGreen)
+        )
     }
 }
 

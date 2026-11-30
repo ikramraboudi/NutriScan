@@ -18,6 +18,8 @@ data class NutritionGoalData(
     val activityLevel: String = "MODERATE",
     val goalType: String = "MAINTAIN",
     val notificationsEnabled: Boolean = true,
+    val walkRemindersEnabled: Boolean = true,
+    val waterRemindersEnabled: Boolean = true,
     val darkModeEnabled: Boolean = false,
     val languageCode: String = "fr",
     val userId: String = "guest"

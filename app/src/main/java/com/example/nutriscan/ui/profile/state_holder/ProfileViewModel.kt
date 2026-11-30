@@ -7,16 +7,19 @@ import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.common.Resource
 import com.example.nutriscan.domain.models.NutritionGoal
+import com.example.nutriscan.domain.use_cases.BuildReminderPlanUseCase
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.ObserveLanguageUseCase
 import com.example.nutriscan.domain.use_cases.ObserveProfilePhotoUseCase
 import com.example.nutriscan.domain.use_cases.SaveNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.SetLanguageUseCase
 import com.example.nutriscan.domain.use_cases.SuggestNutritionGoalUseCase
+import com.example.nutriscan.domain.use_cases.SyncRemindersUseCase
 import com.example.nutriscan.domain.use_cases.UpdateProfilePhotoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -31,7 +34,9 @@ class ProfileViewModel @Inject constructor(
     private val observeLanguageUseCase: ObserveLanguageUseCase,
     private val setLanguageUseCase: SetLanguageUseCase,
     private val observeProfilePhotoUseCase: ObserveProfilePhotoUseCase,
-    private val updateProfilePhotoUseCase: UpdateProfilePhotoUseCase
+    private val updateProfilePhotoUseCase: UpdateProfilePhotoUseCase,
+    private val buildReminderPlanUseCase: BuildReminderPlanUseCase,
+    private val syncRemindersUseCase: SyncRemindersUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(ProfileState())
@@ -99,7 +104,9 @@ class ProfileViewModel @Inject constructor(
     fun selectLanguage(languageCode: String) {
         _state.value = _state.value.copy(languageCode = languageCode)
         setLanguageUseCase(languageCode).onEach { result ->
-            if (result is Resource.Error) {
+            if (result is Resource.Success) {
+                syncRemindersNow()
+            } else if (result is Resource.Error) {
                 _state.value = _state.value.copy(error = result.message)
             }
         }.launchIn(viewModelScope)
@@ -114,6 +121,7 @@ class ProfileViewModel @Inject constructor(
                 }
                 is Resource.Success -> {
                     val goal = result.data ?: NutritionGoal()
+                    val walkConfig = buildReminderPlanUseCase.buildWalkConfig(goal.activityLevel)
                     _state.value = _state.value.copy(
                         isLoading = false,
                         goal = goal,
@@ -130,6 +138,10 @@ class ProfileViewModel @Inject constructor(
                         dailyFat = goal.dailyFatGrams.toString(),
                         allergies = goal.allergies,
                         notificationsEnabled = goal.notificationsEnabled,
+                        walkRemindersEnabled = goal.walkRemindersEnabled,
+                        waterRemindersEnabled = goal.waterRemindersEnabled,
+                        walkDurationMinutes = walkConfig.durationMinutes,
+                        walkTargetSteps = walkConfig.targetSteps,
                         darkModeEnabled = goal.darkModeEnabled,
                         languageCode = goal.languageCode,
                         error = null
@@ -219,7 +231,37 @@ class ProfileViewModel @Inject constructor(
             notificationsEnabled = enabled,
             goal = updatedGoal
         )
-        persistPreferences(updatedGoal)
+        persistPreferences(updatedGoal, syncReminders = true)
+    }
+
+    /** Active ou désactive les rappels de marche adaptés au niveau d'activité. */
+    fun toggleWalkReminders(enabled: Boolean) {
+        val baseGoal = _state.value.goal ?: buildGoalFromState()
+        val updatedGoal = baseGoal.copy(walkRemindersEnabled = enabled)
+        _state.value = _state.value.copy(
+            walkRemindersEnabled = enabled,
+            goal = updatedGoal
+        )
+        persistPreferences(updatedGoal, syncReminders = true)
+    }
+
+    /** Active ou désactive les rappels réguliers d'hydratation (eau à boire). */
+    fun toggleWaterReminders(enabled: Boolean) {
+        val baseGoal = _state.value.goal ?: buildGoalFromState()
+        val updatedGoal = baseGoal.copy(waterRemindersEnabled = enabled)
+        _state.value = _state.value.copy(
+            waterRemindersEnabled = enabled,
+            goal = updatedGoal
+        )
+        persistPreferences(updatedGoal, syncReminders = true)
+    }
+
+    /** Force la resynchronisation immédiate des alarmes locales pour le profil actif. */
+    fun syncRemindersNow() {
+        val currentGoal = _state.value.goal ?: buildGoalFromState()
+        viewModelScope.launch {
+            syncRemindersUseCase(currentGoal)
+        }
     }
 
     /** Bascule le thème sombre et persiste immédiatement la préférence. */
@@ -234,9 +276,11 @@ class ProfileViewModel @Inject constructor(
     }
 
     /** Enregistre les préférences modifiées en arrière-plan via SaveNutritionGoalUseCase. */
-    private fun persistPreferences(goalToSave: NutritionGoal) {
+    private fun persistPreferences(goalToSave: NutritionGoal, syncReminders: Boolean = false) {
         saveNutritionGoalUseCase(goalToSave).onEach { result ->
-            if (result is Resource.Error) {
+            if (result is Resource.Success && syncReminders) {
+                syncRemindersUseCase(goalToSave)
+            } else if (result is Resource.Error) {
                 _state.value = _state.value.copy(error = result.message)
             }
         }.launchIn(viewModelScope)
@@ -259,6 +303,8 @@ class ProfileViewModel @Inject constructor(
             activityLevel = _state.value.activityLevel,
             goalType = _state.value.goalType,
             notificationsEnabled = _state.value.notificationsEnabled,
+            walkRemindersEnabled = _state.value.walkRemindersEnabled,
+            waterRemindersEnabled = _state.value.waterRemindersEnabled,
             darkModeEnabled = _state.value.darkModeEnabled,
             languageCode = _state.value.languageCode,
             userId = _state.value.goal?.userId ?: Constants.GUEST_USER_ID
@@ -319,10 +365,13 @@ class ProfileViewModel @Inject constructor(
             activityLevel = _state.value.activityLevel,
             goalType = _state.value.goalType,
             notificationsEnabled = _state.value.notificationsEnabled,
+            walkRemindersEnabled = _state.value.walkRemindersEnabled,
+            waterRemindersEnabled = _state.value.waterRemindersEnabled,
             darkModeEnabled = _state.value.darkModeEnabled,
             languageCode = _state.value.languageCode,
             userId = _state.value.goal?.userId ?: Constants.GUEST_USER_ID
         )
+        val walkConfig = buildReminderPlanUseCase.buildWalkConfig(goalToSave.activityLevel)
 
         saveNutritionGoalUseCase(goalToSave).onEach { result ->
             when (result) {
@@ -333,9 +382,12 @@ class ProfileViewModel @Inject constructor(
                     _state.value = _state.value.copy(
                         isLoading = false,
                         goal = goalToSave,
+                        walkDurationMinutes = walkConfig.durationMinutes,
+                        walkTargetSteps = walkConfig.targetSteps,
                         isSaved = true,
                         error = null
                     )
+                    syncRemindersUseCase(goalToSave)
                     onComplete()
                 }
                 is Resource.Error -> {

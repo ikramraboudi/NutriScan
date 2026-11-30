@@ -310,6 +310,9 @@ fun NutriScanNavHost(
                 ProfileScreen(
                     state = viewModel.state.value,
                     onToggleNotifications = viewModel::toggleNotifications,
+                    onToggleWalkReminders = viewModel::toggleWalkReminders,
+                    onToggleWaterReminders = viewModel::toggleWaterReminders,
+                    onSyncReminders = viewModel::syncRemindersNow,
                     onToggleDarkMode = viewModel::toggleDarkMode,
                     onSelectLanguage = viewModel::selectLanguage,
                     onUpdateProfilePhoto = viewModel::updateProfilePhoto,

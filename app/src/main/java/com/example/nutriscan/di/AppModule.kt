@@ -25,6 +25,8 @@ import com.example.nutriscan.data.repositories.ProductRepository
 import com.example.nutriscan.data.repositories.ProductRepositoryImpl
 import com.example.nutriscan.data.repositories.ProfileRepository
 import com.example.nutriscan.data.repositories.ProfileRepositoryImpl
+import com.example.nutriscan.data.repositories.ReminderRepository
+import com.example.nutriscan.data.repositories.ReminderRepositoryImpl
 import com.example.nutriscan.data.repositories.ReportExportRepository
 import com.example.nutriscan.data.repositories.ReportExportRepositoryImpl
 import dagger.Module
@@ -170,5 +172,14 @@ object AppModule {
         app: Application
     ): ReportExportRepository {
         return ReportExportRepositoryImpl(app)
+    }
+
+    /** Fournit le repository de planification des rappels locaux (repas, marche, eau). */
+    @Provides
+    @Singleton
+    fun provideReminderRepository(
+        app: Application
+    ): ReminderRepository {
+        return ReminderRepositoryImpl(app)
     }
 }

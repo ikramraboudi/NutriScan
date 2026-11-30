@@ -30,7 +30,7 @@ import com.example.nutriscan.data.data_sources.local.dto.UserEntity
         SessionEntity::class,
         HydrationEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

@@ -7,9 +7,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Resource
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.ObserveLanguageUseCase
+import com.example.nutriscan.domain.use_cases.SyncRemindersUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -19,7 +21,8 @@ import javax.inject.Inject
 @HiltViewModel
 class AppThemeViewModel @Inject constructor(
     getNutritionGoalUseCase: GetNutritionGoalUseCase,
-    observeLanguageUseCase: ObserveLanguageUseCase
+    observeLanguageUseCase: ObserveLanguageUseCase,
+    private val syncRemindersUseCase: SyncRemindersUseCase
 ) : ViewModel() {
 
     private val _isDarkMode = mutableStateOf(false)
@@ -31,7 +34,13 @@ class AppThemeViewModel @Inject constructor(
     init {
         getNutritionGoalUseCase().onEach { result ->
             if (result is Resource.Success) {
-                _isDarkMode.value = result.data?.darkModeEnabled ?: false
+                val goal = result.data
+                _isDarkMode.value = goal?.darkModeEnabled ?: false
+                if (goal != null) {
+                    viewModelScope.launch {
+                        syncRemindersUseCase(goal)
+                    }
+                }
             }
         }.launchIn(viewModelScope)
 

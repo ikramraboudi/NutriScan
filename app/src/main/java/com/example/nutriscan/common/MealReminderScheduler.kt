@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.example.nutriscan.R
 import java.util.Calendar
 
 /**
@@ -21,16 +22,16 @@ object MealReminderScheduler {
             requestCode = LUNCH_REQUEST_CODE,
             hourOfDay = 12,
             minute = 30,
-            title = "Rappel Déjeuner 🍽️",
-            message = "Pensez à noter ou scanner votre déjeuner dans NutriScan !"
+            title = context.getString(R.string.notif_meal_lunch_title),
+            message = context.getString(R.string.notif_meal_lunch_msg)
         )
         scheduleReminder(
             context = context,
             requestCode = DINNER_REQUEST_CODE,
             hourOfDay = 19,
             minute = 30,
-            title = "Rappel Dîner 🌙",
-            message = "Complétez votre journal alimentaire du soir pour suivre vos objectifs !"
+            title = context.getString(R.string.notif_meal_dinner_title),
+            message = context.getString(R.string.notif_meal_dinner_msg)
         )
     }
 

@@ -32,10 +32,17 @@ class MealReminderReceiver : BroadcastReceiver() {
 
         ensureChannel(context)
 
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Rappel NutriScan"
-        val message = intent.getStringExtra(EXTRA_MESSAGE)
-            ?: "N'oubliez pas d'enregistrer votre repas dans votre journal !"
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 1001)
+        val defaultLunchTitle = context.getString(R.string.notif_meal_lunch_title)
+        val defaultDinnerTitle = context.getString(R.string.notif_meal_dinner_title)
+        val title = when (notificationId) {
+            1002 -> intent.getStringExtra(EXTRA_TITLE) ?: defaultDinnerTitle
+            else -> intent.getStringExtra(EXTRA_TITLE) ?: defaultLunchTitle
+        }
+        val message = when (notificationId) {
+            1002 -> intent.getStringExtra(EXTRA_MESSAGE) ?: context.getString(R.string.notif_meal_dinner_msg)
+            else -> intent.getStringExtra(EXTRA_MESSAGE) ?: context.getString(R.string.notif_meal_lunch_msg)
+        }
 
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -67,10 +74,10 @@ class MealReminderReceiver : BroadcastReceiver() {
             if (existing == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "Rappels de repas",
+                    context.getString(R.string.notif_channel_meal_name),
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Rappels quotidiens pour enregistrer vos repas dans NutriScan"
+                    description = context.getString(R.string.notif_channel_meal_desc)
                 }
                 manager.createNotificationChannel(channel)
             }
