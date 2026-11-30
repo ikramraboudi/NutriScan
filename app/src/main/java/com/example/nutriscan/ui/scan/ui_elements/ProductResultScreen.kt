@@ -2,6 +2,7 @@ package com.example.nutriscan.ui.scan.ui_elements
 
 import com.example.nutriscan.ui.scan.state_holder.ScanState
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,12 +75,15 @@ import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.ui.components.AlertBanner
 import com.example.nutriscan.ui.components.AlertType
+import com.example.nutriscan.ui.components.AllergenSurveillanceCard
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.FullNutriScoreBanner
 import com.example.nutriscan.ui.components.HealthScoreGauge
 import com.example.nutriscan.ui.components.LoadingView
 import com.example.nutriscan.ui.components.ProductCard
+import com.example.nutriscan.ui.components.localizedAllergyLabel
 import com.example.nutriscan.ui.theme.AlertRed
+import com.example.nutriscan.ui.theme.AlertRedDarkBorder
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.WarningAmber
 import kotlinx.coroutines.launch
@@ -185,6 +190,7 @@ fun ProductResultScreen(
                     ProductDetailContent(
                         product = product,
                         allergenAlerts = state.allergenAlerts,
+                        userAllergies = state.userAllergies,
                         alternatives = state.alternatives,
                         isCachedOffline = state.isProductFromOfflineCache,
                         onAlternativeClick = onNavigateToAlternative
@@ -197,6 +203,7 @@ fun ProductResultScreen(
         if (showAddToDiaryDialog && state.product != null) {
             AddToDiaryDialog(
                 product = state.product,
+                allergenAlerts = state.allergenAlerts,
                 onDismiss = { showAddToDiaryDialog = false },
                 onConfirm = { grams, mealType ->
                     val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -222,11 +229,15 @@ fun ProductResultScreen(
 private fun ProductDetailContent(
     product: Product,
     allergenAlerts: List<String>,
+    userAllergies: List<String> = emptyList(),
     alternatives: List<Product>,
     isCachedOffline: Boolean = false,
     onAlternativeClick: (String) -> Unit
 ) {
     val scrollState = rememberScrollState()
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val localizedAlerts = allergenAlerts.map { localizedAllergyLabel(it) }
+    val alertsSummary = localizedAlerts.joinToString(", ")
 
     Column(
         modifier = Modifier
@@ -235,6 +246,15 @@ private fun ProductDetailContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Bandeau d'alerte rouge vif tout en haut pour avertir immédiatement du danger
+        if (allergenAlerts.isNotEmpty()) {
+            AlertBanner(
+                title = stringResource(R.string.allergen_danger_headline),
+                message = stringResource(R.string.allergen_alert_msg, alertsSummary),
+                type = AlertType.ALLERGEN
+            )
+        }
+
         // Alerte mode hors ligne si produit servi du cache
         if (isCachedOffline) {
             AlertBanner(
@@ -297,15 +317,12 @@ private fun ProductDetailContent(
             }
         }
 
-        // Bannière d'alerte allergènes
-        if (allergenAlerts.isNotEmpty()) {
-            val localizedAlerts = allergenAlerts.map { com.example.nutriscan.ui.components.localizedAllergyLabel(it) }
-            AlertBanner(
-                title = stringResource(R.string.allergen_alert_title),
-                message = stringResource(R.string.allergen_alert_msg, localizedAlerts.joinToString(", ")),
-                type = AlertType.ALLERGEN
-            )
-        }
+        // Bloc « Surveillance allergènes » : rouge vif avec répétition du danger si détecté, neutre/rassurant sinon
+        AllergenSurveillanceCard(
+            matchedAllergens = allergenAlerts,
+            userAllergies = userAllergies,
+            dangerMessage = stringResource(R.string.allergen_danger_repeat_msg, alertsSummary)
+        )
 
         // Jauge et analyse du Score Santé NutriScan
         product.healthScore?.let { health ->
@@ -446,17 +463,40 @@ private fun ProductDetailContent(
 
         // Ingrédients
         if (!product.ingredientsText.isNullOrBlank()) {
+            val dangerBorder = if (allergenAlerts.isNotEmpty()) {
+                BorderStroke(1.5.dp, if (isDark) AlertRedDarkBorder else AlertRed)
+            } else null
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
+                border = dangerBorder,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.ingredients_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ingredients_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        if (allergenAlerts.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = AlertRed
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.allergen_danger_badge),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = product.ingredientsText,
@@ -526,6 +566,7 @@ private fun NutrientRow(name: String, value: String, bold: Boolean = false, inde
 @Composable
 private fun AddToDiaryDialog(
     product: Product,
+    allergenAlerts: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onConfirm: (grams: Double, mealType: MealType) -> Unit
 ) {
@@ -546,6 +587,15 @@ private fun AddToDiaryDialog(
                     text = product.name,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
+
+                if (allergenAlerts.isNotEmpty()) {
+                    val localized = allergenAlerts.map { localizedAllergyLabel(it) }.joinToString(", ")
+                    AlertBanner(
+                        title = stringResource(R.string.allergen_alert_title),
+                        message = stringResource(R.string.allergen_confirm_add_warning, localized),
+                        type = AlertType.ALLERGEN
+                    )
+                }
 
                 // Sélecteur de repas
                 Text(

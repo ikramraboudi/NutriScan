@@ -261,7 +261,8 @@ fun SearchScreen(
                                 items(state.scanHistory.take(5), key = { it.barcode }) { product ->
                                     ProductCard(
                                         product = product,
-                                        onClick = { onNavigateToProduct(product.barcode) }
+                                        onClick = { onNavigateToProduct(product.barcode) },
+                                        matchedAllergens = state.historyAllergenAlertsByBarcode[product.barcode].orEmpty()
                                     )
                                 }
                             }
@@ -281,7 +282,8 @@ fun SearchScreen(
                             items(state.searchResults) { product ->
                                 ProductCard(
                                     product = product,
-                                    onClick = { onNavigateToProduct(product.barcode) }
+                                    onClick = { onNavigateToProduct(product.barcode) },
+                                    matchedAllergens = state.searchAllergenAlertsByBarcode[product.barcode].orEmpty()
                                 )
                             }
                         }

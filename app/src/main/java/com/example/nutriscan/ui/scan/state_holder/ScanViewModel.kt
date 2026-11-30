@@ -59,11 +59,14 @@ class ScanViewModel @Inject constructor(
         getNutritionGoalUseCase().onEach { result ->
             if (result is Resource.Success) {
                 userAllergies = result.data?.allergies ?: emptyList()
-                _state.value.product?.let { currentProduct ->
-                    _state.value = _state.value.copy(
-                        allergenAlerts = matchAllergensUseCase(currentProduct, userAllergies)
-                    )
-                }
+                val current = _state.value
+                _state.value = current.copy(
+                    userAllergies = userAllergies,
+                    allergenAlerts = matchAllergensUseCase(current.product, userAllergies),
+                    mealAllergenAlerts = matchAllergensUseCase(current.detectedFoods, userAllergies),
+                    searchAllergenAlertsByBarcode = computeAllergensByBarcode(current.searchResults),
+                    historyAllergenAlertsByBarcode = computeAllergensByBarcode(current.scanHistory)
+                )
             }
         }.launchIn(viewModelScope)
     }
@@ -72,11 +75,21 @@ class ScanViewModel @Inject constructor(
     private fun observeScanHistory() {
         getScanHistoryUseCase().onEach { result ->
             if (result is Resource.Success) {
+                val history = result.data ?: emptyList()
                 _state.value = _state.value.copy(
-                    scanHistory = result.data ?: emptyList()
+                    scanHistory = history,
+                    historyAllergenAlertsByBarcode = computeAllergensByBarcode(history)
                 )
             }
         }.launchIn(viewModelScope)
+    }
+
+    /** Associe chaque code-barres d'une liste de produits aux allergènes détectés pour le profil. */
+    private fun computeAllergensByBarcode(products: List<Product>): Map<String, List<String>> {
+        if (products.isEmpty() || userAllergies.isEmpty()) return emptyMap()
+        return products.associate { product ->
+            product.barcode to matchAllergensUseCase(product, userAllergies)
+        }.filterValues { it.isNotEmpty() }
     }
 
     /** Supprime un produit de l'historique des scans et du cache RAM. */
@@ -171,7 +184,12 @@ class ScanViewModel @Inject constructor(
         _state.value = _state.value.copy(searchQuery = query)
         searchJob?.cancel()
         if (query.isBlank()) {
-            _state.value = _state.value.copy(searchResults = emptyList(), isSearching = false, error = null)
+            _state.value = _state.value.copy(
+                searchResults = emptyList(),
+                searchAllergenAlertsByBarcode = emptyMap(),
+                isSearching = false,
+                error = null
+            )
             return
         }
 
@@ -181,9 +199,11 @@ class ScanViewModel @Inject constructor(
                     _state.value = _state.value.copy(isSearching = true, error = null)
                 }
                 is Resource.Success -> {
+                    val results = result.data ?: emptyList()
                     _state.value = _state.value.copy(
                         isSearching = false,
-                        searchResults = result.data ?: emptyList(),
+                        searchResults = results,
+                        searchAllergenAlertsByBarcode = computeAllergensByBarcode(results),
                         error = null
                     )
                 }
@@ -205,6 +225,7 @@ class ScanViewModel @Inject constructor(
             isAnalyzingMeal = true,
             mealImageUri = imageUri,
             detectedFoods = emptyList(),
+            mealAllergenAlerts = emptyList(),
             error = null
         )
 
@@ -214,9 +235,11 @@ class ScanViewModel @Inject constructor(
                     _state.value = _state.value.copy(isAnalyzingMeal = true)
                 }
                 is Resource.Success -> {
+                    val foods = result.data ?: emptyList()
                     _state.value = _state.value.copy(
                         isAnalyzingMeal = false,
-                        detectedFoods = result.data ?: emptyList(),
+                        detectedFoods = foods,
+                        mealAllergenAlerts = matchAllergensUseCase(foods, userAllergies),
                         error = null
                     )
                 }
@@ -258,7 +281,10 @@ class ScanViewModel @Inject constructor(
         val currentFoods = _state.value.detectedFoods.toMutableList()
         if (index in currentFoods.indices) {
             currentFoods.removeAt(index)
-            _state.value = _state.value.copy(detectedFoods = currentFoods)
+            _state.value = _state.value.copy(
+                detectedFoods = currentFoods,
+                mealAllergenAlerts = matchAllergensUseCase(currentFoods, userAllergies)
+            )
         }
     }
 
@@ -279,7 +305,10 @@ class ScanViewModel @Inject constructor(
                 carbs = old.carbs * ratio,
                 fat = old.fat * ratio
             )
-            _state.value = _state.value.copy(detectedFoods = currentFoods)
+            _state.value = _state.value.copy(
+                detectedFoods = currentFoods,
+                mealAllergenAlerts = matchAllergensUseCase(currentFoods, userAllergies)
+            )
         }
     }
 

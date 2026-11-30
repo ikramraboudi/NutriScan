@@ -54,8 +54,12 @@ import com.example.nutriscan.R
 import com.example.nutriscan.common.sanitizeDecimalInput
 import com.example.nutriscan.domain.models.DetectedFood
 import com.example.nutriscan.domain.models.MealType
+import com.example.nutriscan.ui.components.AlertBanner
+import com.example.nutriscan.ui.components.AlertType
+import com.example.nutriscan.ui.components.AllergenSurveillanceCard
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ErrorView
+import com.example.nutriscan.ui.components.localizedAllergyLabel
 import com.example.nutriscan.ui.scan.state_holder.ScanState
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import java.text.SimpleDateFormat
@@ -172,6 +176,18 @@ fun MealResultScreen(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                         )
 
+                        if (state.mealAllergenAlerts.isNotEmpty()) {
+                            val localizedMealAlerts = state.mealAllergenAlerts
+                                .map { localizedAllergyLabel(it) }
+                                .joinToString(", ")
+                            AlertBanner(
+                                title = stringResource(R.string.allergen_alert_title),
+                                message = stringResource(R.string.allergen_confirm_add_warning, localizedMealAlerts),
+                                type = AlertType.ALLERGEN,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                        }
+
                         Button(
                             onClick = {
                                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -248,6 +264,20 @@ fun MealResultScreen(
                                     foods = state.detectedFoods,
                                     mealImageUri = state.mealImageUri,
                                     portionMultiplier = portionMultiplier
+                                )
+                            }
+
+                            item {
+                                val localizedMealAlerts = state.mealAllergenAlerts
+                                    .map { localizedAllergyLabel(it) }
+                                    .joinToString(", ")
+                                AllergenSurveillanceCard(
+                                    matchedAllergens = state.mealAllergenAlerts,
+                                    userAllergies = state.userAllergies,
+                                    dangerMessage = stringResource(
+                                        R.string.allergen_meal_danger_repeat_msg,
+                                        localizedMealAlerts
+                                    )
                                 )
                             }
 

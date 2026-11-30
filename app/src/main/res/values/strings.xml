@@ -192,6 +192,16 @@
     <string name="offline_data_msg">Fiche produit affichée depuis le cache local (connexion internet indisponible).</string>
     <string name="allergen_alert_title">Alerte Allergènes</string>
     <string name="allergen_alert_msg">Contient des ingrédients non compatibles avec votre profil : %1$s</string>
+    <string name="allergen_monitoring_title">Surveillance allergènes</string>
+    <string name="allergen_danger_badge">DANGER ALLERGÈNE</string>
+    <string name="allergen_danger_headline">Attention danger : allergène(s) détecté(s) !</string>
+    <string name="allergen_danger_repeat_msg">Produit incompatible avec votre profil (%1$s). Vérifiez attentivement la composition et évitez de le consommer.</string>
+    <string name="allergen_meal_danger_repeat_msg">Ingrédient à risque détecté dans votre repas (%1$s). Vérifiez bien le plat avant consommation.</string>
+    <string name="allergen_confirm_add_warning">Attention danger : ce produit contient %1$s.</string>
+    <string name="allergen_safe_title">Aucun allergène de votre profil détecté</string>
+    <string name="allergen_safe_msg">D\'après les données disponibles, aucun de vos allergènes surveillés n\'a été détecté. Vérifiez toujours l\'étiquette.</string>
+    <string name="allergen_none_configured_msg">Aucun allergène surveillé dans votre profil. Ajoutez vos allergies dans Profil pour activer l\'alerte rouge.</string>
+    <string name="allergen_badge_short">Danger : %1$s</string>
     <string name="health_score_title">Score Santé NutriScan</string>
     <string name="official_classifications">Classifications officielles</string>
     <string name="nova_group_label">Groupe NOVA %1$d</string>

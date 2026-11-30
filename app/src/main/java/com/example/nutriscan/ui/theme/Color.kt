@@ -33,7 +33,12 @@ val MacroFiber = Color(0xFF84CC16)          // Vert pomme
 
 // Alertes et Statuts
 val AlertRed = Color(0xFFDC2626)            // Alerte / danger
+val AlertRedVivid = Color(0xFFEF4444)       // Rouge vif pour bordures/accents
 val AlertRedBackground = Color(0xFFFDECEC)  // Fond alerte allergène
+val AlertRedLightSurface = Color(0xFFFEE2E2) // Fond rouge vif contrasté (clair)
+val AlertRedDarkSurface = Color(0xFF450A0A)  // Fond rouge profond contrasté (sombre)
+val AlertRedOnDark = Color(0xFFFECACA)       // Texte/icône contrasté sur rouge sombre
+val AlertRedDarkBorder = Color(0xFFF87171)   // Bordure rouge lisible en mode sombre
 val WarningAmber = Color(0xFFF59E0B)        // Avertissement
 val WarningAmberBackground = Color(0xFFFEF3C7)
 val SuccessGreen = Color(0xFF10B981)

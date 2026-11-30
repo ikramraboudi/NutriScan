@@ -230,7 +230,8 @@ fun NutriScanNavHost(
                         navController.navigate(Screen.ProductResult.createRoute(barcode))
                     },
                     onDeleteItem = viewModel::deleteScanHistoryItem,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    allergenAlertsByBarcode = viewModel.state.value.historyAllergenAlertsByBarcode
                 )
             }
 

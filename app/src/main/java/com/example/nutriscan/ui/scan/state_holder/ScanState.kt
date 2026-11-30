@@ -33,7 +33,11 @@ data class ScanState(
     val mealImageUri: String? = null,
     val error: String? = null,
     val isTorchEnabled: Boolean = false,
+    val userAllergies: List<String> = emptyList(),
     val allergenAlerts: List<String> = emptyList(),
+    val mealAllergenAlerts: List<String> = emptyList(),
+    val searchAllergenAlertsByBarcode: Map<String, List<String>> = emptyMap(),
+    val historyAllergenAlertsByBarcode: Map<String, List<String>> = emptyMap(),
     // OCR Tableau nutritionnel ML Kit
     val ocrNutriments: Nutriments? = null,
     val ocrRawText: String? = null

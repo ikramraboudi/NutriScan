@@ -43,7 +43,8 @@ fun ScanHistoryScreen(
     onProductClick: (String) -> Unit,
     onDeleteItem: (String) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    allergenAlertsByBarcode: Map<String, List<String>> = emptyMap()
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -92,7 +93,8 @@ fun ScanHistoryScreen(
                         Box(modifier = Modifier.weight(1f)) {
                             ProductCard(
                                 product = product,
-                                onClick = { onProductClick(product.barcode) }
+                                onClick = { onProductClick(product.barcode) },
+                                matchedAllergens = allergenAlertsByBarcode[product.barcode].orEmpty()
                             )
                         }
                         IconButton(onClick = { onDeleteItem(product.barcode) }) {

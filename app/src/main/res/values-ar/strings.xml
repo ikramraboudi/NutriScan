@@ -192,6 +192,16 @@
     <string name="offline_data_msg">تم عرض البطاقة من الذاكرة المحلية (لا يوجد اتصال بالإنترنت).</string>
     <string name="allergen_alert_title">تنبيه الحساسية</string>
     <string name="allergen_alert_msg">يحتوي على مكونات غير متوافقة مع ملفك: %1$s</string>
+    <string name="allergen_monitoring_title">مراقبة الحساسيات</string>
+    <string name="allergen_danger_badge">خطر حساسية</string>
+    <string name="allergen_danger_headline">تحذير خطر: تم رصد مسببات حساسية!</string>
+    <string name="allergen_danger_repeat_msg">منتج غير متوافق مع ملفك الشخصي (%1$s). تحقق جيداً من المكونات وتجنب تناوله.</string>
+    <string name="allergen_meal_danger_repeat_msg">تم رصد مكون خطر في وجبتك (%1$s). تحقق جيداً من الطبق قبل تناوله.</string>
+    <string name="allergen_confirm_add_warning">تحذير خطر: يحتوي هذا المنتج على %1$s.</string>
+    <string name="allergen_safe_title">لم يتم رصد أي حساسية من ملفك</string>
+    <string name="allergen_safe_msg">بناءً على البيانات المتاحة، لم يتم العثور على أي حساسية مسجلة في ملفك. تحقق دائماً من الملصق.</string>
+    <string name="allergen_none_configured_msg">لا توجد حساسيات محددة في ملفك الشخصي. أضف حساسياتك من الملف الشخصي لتفعيل التنبيه الأحمر.</string>
+    <string name="allergen_badge_short">خطر: %1$s</string>
     <string name="health_score_title">مؤشر الصحة نوتري سكان</string>
     <string name="official_classifications">التصنيفات الرسمية</string>
     <string name="nova_group_label">مجموعة NOVA %1$d</string>

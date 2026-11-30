@@ -69,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -84,7 +85,10 @@ import com.example.nutriscan.common.MealReminderScheduler
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.ui.components.localizedAllergyLabel
 import com.example.nutriscan.ui.theme.AlertRed
-import com.example.nutriscan.ui.theme.AlertRedBackground
+import com.example.nutriscan.ui.theme.AlertRedDarkBorder
+import com.example.nutriscan.ui.theme.AlertRedDarkSurface
+import com.example.nutriscan.ui.theme.AlertRedLightSurface
+import com.example.nutriscan.ui.theme.AlertRedOnDark
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.MacroFat
 import com.example.nutriscan.ui.theme.MacroProtein
@@ -407,17 +411,22 @@ fun ProfileScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                            val pillBg = if (isDark) AlertRedDarkSurface else AlertRedLightSurface
+                            val pillBorder = if (isDark) AlertRedDarkBorder else AlertRed
+                            val pillText = if (isDark) AlertRedOnDark else AlertRed
                             goal.allergies.forEach { allergy ->
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(AlertRedBackground)
+                                        .background(pillBg)
+                                        .border(1.dp, pillBorder, RoundedCornerShape(8.dp))
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = localizedAllergyLabel(allergy),
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = AlertRed
+                                        color = pillText
                                     )
                                 }
                             }

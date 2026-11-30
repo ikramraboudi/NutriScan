@@ -1,5 +1,6 @@
 package com.example.nutriscan.domain.use_cases
 
+import com.example.nutriscan.domain.models.DetectedFood
 import com.example.nutriscan.domain.models.Product
 import java.text.Normalizer
 import javax.inject.Inject
@@ -33,6 +34,24 @@ class MatchAllergensUseCase @Inject constructor() {
                     tag == normKeyword || tag.endsWith(":$normKeyword") || tag.contains(normKeyword)
                 } || Regex("""(?:^|[^a-z0-9])${Regex.escape(normKeyword)}(?:$|[^a-z0-9])""")
                     .containsMatchIn(combinedText)
+            }
+        }
+    }
+
+    /** Retourne les allergies du profil correspondant aux aliments détectés par l'IA. */
+    operator fun invoke(detectedFoods: List<DetectedFood>, allergies: List<String>): List<String> {
+        if (detectedFoods.isEmpty() || allergies.isEmpty()) return emptyList()
+
+        val combinedNames = normalizeText(detectedFoods.joinToString(" ") { it.name })
+            .replace("lait de coco", " ")
+            .replace("beurre de cacao", " ")
+            .replace("noix de coco", " ")
+            .replace("noix de muscade", " ")
+        return allergies.filter { allergy ->
+            synonymsForAllergy(allergy).any { keyword ->
+                val normKeyword = normalizeText(keyword)
+                Regex("""(?:^|[^a-z0-9])${Regex.escape(normKeyword)}(?:$|[^a-z0-9])""")
+                    .containsMatchIn(combinedNames)
             }
         }
     }
