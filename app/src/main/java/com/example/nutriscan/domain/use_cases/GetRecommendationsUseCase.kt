@@ -4,6 +4,7 @@ import com.example.nutriscan.common.Resource
 import com.example.nutriscan.data.repositories.GoalRepository
 import com.example.nutriscan.data.repositories.MealRepository
 import com.example.nutriscan.data.repositories.models.toMealEntry
+import com.example.nutriscan.domain.models.HealthCondition
 import com.example.nutriscan.domain.models.Recommendation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -33,8 +34,16 @@ class GetRecommendationsUseCase @Inject constructor(
             val goalCalories = goalData?.dailyCalories ?: 2000
             val goalProteins = goalData?.dailyProteinsGrams ?: 130
             val allergies = goalData?.allergies ?: emptyList()
+            val healthConditions = goalData?.healthConditions.orEmpty()
+                .mapNotNull { HealthCondition.fromCode(it) }
+                .distinct()
 
             val recommendations = mutableListOf<Recommendation>()
+
+            // 0. Conseils ciblés selon les conditions de santé sélectionnées dans le profil
+            healthConditions.forEach { condition ->
+                recommendations.add(buildConditionRecommendation(condition))
+            }
 
             // 1. Recommandation protéique
             if (totalProteins < (goalProteins * 0.5) && totalCalories > 500) {
@@ -115,5 +124,41 @@ class GetRecommendationsUseCase @Inject constructor(
 
             Resource.Success(recommendations)
         }
+    }
+
+    /** Construit une recommandation nutritionnelle ciblée pour une condition de santé du profil. */
+    private fun buildConditionRecommendation(condition: HealthCondition): Recommendation {
+        return when (condition) {
+            HealthCondition.DIABETES -> Recommendation(
+                id = REC_HEALTH_DIABETES_ID,
+                title = "Repère glycémie — Diabète",
+                description = "Privilégiez les glucides complexes riches en fibres et limitez les sucres ajoutés (> 12 g/100 g). Repère nutritionnel indicatif, ne remplace pas un avis médical.",
+                iconName = "health",
+                category = "SANTÉ",
+                isPositive = true
+            )
+            HealthCondition.HYPERTENSION -> Recommendation(
+                id = REC_HEALTH_HYPERTENSION_ID,
+                title = "Repère sodium — Hypertension",
+                description = "Limitez les aliments riches en sel (> 1,2 g/100 g) et assaisonnez avec des herbes et épices. Repère nutritionnel indicatif, ne remplace pas un avis médical.",
+                iconName = "health",
+                category = "SANTÉ",
+                isPositive = true
+            )
+            HealthCondition.CHOLESTEROL -> Recommendation(
+                id = REC_HEALTH_CHOLESTEROL_ID,
+                title = "Repère lipides — Cholestérol",
+                description = "Réduisez les graisses saturées (> 5 g/100 g) et favorisez les huiles végétales et poissons gras. Repère nutritionnel indicatif, ne remplace pas un avis médical.",
+                iconName = "health",
+                category = "SANTÉ",
+                isPositive = true
+            )
+        }
+    }
+
+    companion object {
+        const val REC_HEALTH_DIABETES_ID = "rec_health_diabetes"
+        const val REC_HEALTH_HYPERTENSION_ID = "rec_health_hypertension"
+        const val REC_HEALTH_CHOLESTEROL_ID = "rec_health_cholesterol"
     }
 }

@@ -1,5 +1,6 @@
 package com.example.nutriscan.ui.profile.state_holder
 
+import com.example.nutriscan.domain.models.HealthCondition
 import com.example.nutriscan.domain.models.NutritionGoal
 
 /**
@@ -20,6 +21,7 @@ data class ProfileState(
     val dailyCarbs: String = "220",
     val dailyFat: String = "65",
     val allergies: List<String> = emptyList(),
+    val healthConditions: List<HealthCondition> = emptyList(),
     val notificationsEnabled: Boolean = true,
     val walkRemindersEnabled: Boolean = true,
     val waterRemindersEnabled: Boolean = true,

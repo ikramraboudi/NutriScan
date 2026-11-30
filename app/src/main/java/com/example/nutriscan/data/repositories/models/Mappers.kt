@@ -1,6 +1,7 @@
 package com.example.nutriscan.data.repositories.models
 
 import com.example.nutriscan.domain.models.DetectedFood
+import com.example.nutriscan.domain.models.HealthCondition
 import com.example.nutriscan.domain.models.HealthScore
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
@@ -92,6 +93,7 @@ fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
         dailyCarbsGrams = dailyCarbsGrams,
         dailyFatGrams = dailyFatGrams,
         allergies = allergies,
+        healthConditions = healthConditions.mapNotNull { HealthCondition.fromCode(it) }.distinct(),
         weightKg = weightKg,
         heightCm = heightCm,
         age = age,
@@ -117,6 +119,7 @@ fun NutritionGoal.toNutritionGoalData(): NutritionGoalData {
         dailyCarbsGrams = dailyCarbsGrams,
         dailyFatGrams = dailyFatGrams,
         allergies = allergies,
+        healthConditions = healthConditions.map { it.name }.distinct(),
         weightKg = weightKg,
         heightCm = heightCm,
         age = age,

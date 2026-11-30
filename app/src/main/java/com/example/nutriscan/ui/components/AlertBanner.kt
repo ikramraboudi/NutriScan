@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -37,6 +38,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.nutriscan.R
+import com.example.nutriscan.domain.models.HealthCondition
+import com.example.nutriscan.domain.models.HealthConditionAlert
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedDarkBorder
 import com.example.nutriscan.ui.theme.AlertRedDarkSurface
@@ -47,6 +50,7 @@ import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.PrimaryLightContainer
 import com.example.nutriscan.ui.theme.WarningAmber
 import com.example.nutriscan.ui.theme.WarningAmberBackground
+import java.util.Locale
 
 enum class AlertType {
     ALLERGEN,
@@ -312,6 +316,118 @@ fun AllergenSurveillanceCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Carte ambre de vigilance nutritionnelle (distincte de la carte rouge allergène),
+ * affichant les dépassements de seuils pour les conditions cochées par l'utilisateur.
+ */
+@Composable
+fun HealthConditionVigilanceCard(
+    alerts: List<HealthConditionAlert>,
+    modifier: Modifier = Modifier
+) {
+    if (alerts.isEmpty()) return
+    val isDark = isAppDarkTheme()
+    val cardBg = if (isDark) Color(0xFF2B1F0A) else Color(0xFFFFFBEB)
+    val borderColor = if (isDark) Color(0xFFF59E0B) else Color(0xFFD97706)
+    val headerBg = if (isDark) Color(0xFFB45309) else Color(0xFFD97706)
+    val textColor = if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E)
+    val pillBg = if (isDark) Color(0xFF452F0C) else Color(0xFFFEF3C7)
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        border = BorderStroke(1.5.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // En-tête ambre/orange distinct du rouge allergène
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(headerBg)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.HealthAndSafety,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.health_vigilance_card_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color.White.copy(alpha = 0.22f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.health_vigilance_badge),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                alerts.forEach { alert ->
+                    val formattedVal = String.format(Locale.getDefault(), "%.1f", alert.observedValuePer100g)
+                    val message = when (alert.condition) {
+                        HealthCondition.DIABETES ->
+                            stringResource(R.string.health_vigilance_diabetes_msg, formattedVal)
+                        HealthCondition.HYPERTENSION ->
+                            stringResource(R.string.health_vigilance_hypertension_msg, formattedVal)
+                        HealthCondition.CHOLESTEROL ->
+                            stringResource(R.string.health_vigilance_cholesterol_msg, formattedVal)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = pillBg,
+                        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.4f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = borderColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = textColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // Courte mention informative médicale
+                Text(
+                    text = stringResource(R.string.health_disclaimer_short),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor.copy(alpha = 0.85f)
+                )
             }
         }
     }

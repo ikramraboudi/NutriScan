@@ -374,7 +374,7 @@ fun HomeScreen(
                     NutritionAdviceCard(
                         recommendation = rec,
                         colorIndex = index,
-                        initiallyExpanded = index == 0,
+                        initiallyExpanded = index == 0 || rec.id.startsWith("rec_health_"),
                         actionLabel = actionLabel,
                         onActionClick = actionHandler
                     )

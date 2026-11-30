@@ -34,8 +34,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -85,10 +87,12 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.nutriscan.R
 import com.example.nutriscan.common.MealReminderScheduler
+import com.example.nutriscan.domain.models.HealthCondition
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.domain.models.ReminderCategory
 import com.example.nutriscan.ui.components.localizedActivityLabel
 import com.example.nutriscan.ui.components.localizedAllergyLabel
+import com.example.nutriscan.ui.components.localizedHealthConditionLabel
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedDarkBorder
 import com.example.nutriscan.ui.theme.AlertRedDarkSurface
@@ -100,6 +104,7 @@ import com.example.nutriscan.ui.theme.MacroProtein
 import com.example.nutriscan.ui.theme.PrimaryDarkGreen
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.PrimaryLightContainer
+import com.example.nutriscan.ui.theme.WarningAmber
 import java.io.File
 import java.util.Locale
 
@@ -120,6 +125,7 @@ fun ProfileScreen(
     onNavigateToGoalEdit: () -> Unit,
     onUpdateProfilePhoto: (String?) -> Unit = {},
     onRemoveProfilePhoto: () -> Unit = {},
+    onToggleHealthCondition: (HealthCondition) -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -465,6 +471,96 @@ fun ProfileScreen(
                             }
                         }
                     }
+                }
+            }
+
+            // Profil santé / Vigilance nutritionnelle (Diabète, Hypertension, Cholestérol)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val activeConditions = state.healthConditions.ifEmpty { goal.healthConditions }
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.HealthAndSafety,
+                            contentDescription = null,
+                            tint = WarningAmber,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.health_profile_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = stringResource(R.string.health_profile_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HealthCondition.entries.forEach { condition ->
+                            val selected = activeConditions.contains(condition)
+                            val chipTextColor = if (selected) {
+                                if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E)
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onToggleHealthCondition(condition) },
+                                label = {
+                                    Text(
+                                        text = localizedHealthConditionLabel(condition),
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = chipTextColor
+                                    )
+                                },
+                                leadingIcon = if (selected) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = chipTextColor,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                } else null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = if (isDark) Color(0xFF452F0C) else Color(0xFFFEF3C7),
+                                    selectedLabelColor = chipTextColor
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    selectedBorderColor = WarningAmber,
+                                    selectedBorderWidth = 1.5.dp
+                                )
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(R.string.health_disclaimer_short),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

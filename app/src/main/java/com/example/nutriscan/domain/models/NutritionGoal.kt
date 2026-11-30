@@ -11,6 +11,7 @@ data class NutritionGoal(
     val dailyCarbsGrams: Int = 220,
     val dailyFatGrams: Int = 65,
     val allergies: List<String> = emptyList(),
+    val healthConditions: List<HealthCondition> = emptyList(),
     val weightKg: Double = 70.0,
     val heightCm: Double = 175.0,
     val age: Int = 25,

@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.nutriscan.R
 import com.example.nutriscan.common.sanitizeDecimalInput
+import com.example.nutriscan.domain.models.HealthConditionAlert
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.ui.components.AlertBanner
@@ -78,6 +79,7 @@ import com.example.nutriscan.ui.components.AlertType
 import com.example.nutriscan.ui.components.AllergenSurveillanceCard
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.FullNutriScoreBanner
+import com.example.nutriscan.ui.components.HealthConditionVigilanceCard
 import com.example.nutriscan.ui.components.HealthScoreGauge
 import com.example.nutriscan.ui.components.ProductCard
 import com.example.nutriscan.ui.components.ProductDetailSkeleton
@@ -192,6 +194,7 @@ fun ProductResultScreen(
                         product = product,
                         allergenAlerts = state.allergenAlerts,
                         userAllergies = state.userAllergies,
+                        healthConditionAlerts = state.healthConditionAlerts,
                         alternatives = state.alternatives,
                         isCachedOffline = state.isProductFromOfflineCache,
                         onAlternativeClick = onNavigateToAlternative
@@ -231,6 +234,7 @@ private fun ProductDetailContent(
     product: Product,
     allergenAlerts: List<String>,
     userAllergies: List<String> = emptyList(),
+    healthConditionAlerts: List<HealthConditionAlert> = emptyList(),
     alternatives: List<Product>,
     isCachedOffline: Boolean = false,
     onAlternativeClick: (String) -> Unit
@@ -315,6 +319,11 @@ private fun ProductDetailContent(
             userAllergies = userAllergies,
             dangerMessage = stringResource(R.string.allergen_danger_repeat_msg, alertsSummary)
         )
+
+        // Carte ambre de vigilance nutritionnelle (Diabète / Hypertension / Cholestérol) si seuils dépassés
+        if (healthConditionAlerts.isNotEmpty()) {
+            HealthConditionVigilanceCard(alerts = healthConditionAlerts)
+        }
 
         // Jauge et analyse du Score Santé NutriScan
         product.healthScore?.let { health ->

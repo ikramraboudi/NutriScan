@@ -1,6 +1,8 @@
 package com.example.nutriscan.ui.scan.state_holder
 
 import com.example.nutriscan.domain.models.DetectedFood
+import com.example.nutriscan.domain.models.HealthCondition
+import com.example.nutriscan.domain.models.HealthConditionAlert
 import com.example.nutriscan.domain.models.Nutriments
 import com.example.nutriscan.domain.models.Product
 
@@ -35,6 +37,8 @@ data class ScanState(
     val isTorchEnabled: Boolean = false,
     val userAllergies: List<String> = emptyList(),
     val allergenAlerts: List<String> = emptyList(),
+    val userHealthConditions: List<HealthCondition> = emptyList(),
+    val healthConditionAlerts: List<HealthConditionAlert> = emptyList(),
     val mealAllergenAlerts: List<String> = emptyList(),
     val searchAllergenAlertsByBarcode: Map<String, List<String>> = emptyMap(),
     val historyAllergenAlertsByBarcode: Map<String, List<String>> = emptyMap(),

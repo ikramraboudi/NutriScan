@@ -201,6 +201,16 @@ object DatabaseModule {
         }
     }
 
+    internal const val MIGRATION_6_7_SQL =
+        "ALTER TABLE `nutrition_goals` ADD COLUMN `healthConditions` TEXT NOT NULL DEFAULT '[]'"
+
+    internal val MIGRATION_6_7 = object : Migration(6, 7) {
+        // Ajoute la liste JSON des conditions de santé nutritionnelles sans perte de données (v6 -> v7)
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(MIGRATION_6_7_SQL)
+        }
+    }
+
     /** Construit l'instance unique de la base Room avec toutes ses migrations. */
     @Provides
     @Singleton
@@ -209,7 +219,7 @@ object DatabaseModule {
             app,
             NutriScanLocalDB::class.java,
             Constants.DATABASE_NAME
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .fallbackToDestructiveMigration()
             .build()
     }

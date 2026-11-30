@@ -3,6 +3,7 @@ package com.example.nutriscan.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.nutriscan.R
+import com.example.nutriscan.domain.models.HealthCondition
 import java.util.Locale
 
 /**
@@ -52,5 +53,17 @@ fun localizedActivityLabel(activityCode: String): String {
         "VERY_ACTIVE", "TRÈS ACTIF", "INTENSE" -> stringResource(R.string.activity_very_active)
         "EXTRA_ACTIVE" -> stringResource(R.string.activity_extra_active)
         else -> stringResource(R.string.activity_moderate)
+    }
+}
+
+/**
+ * Traduit une condition de santé nutritionnelle vers son libellé localisé (FR / EN / AR).
+ */
+@Composable
+fun localizedHealthConditionLabel(condition: HealthCondition): String {
+    return when (condition) {
+        HealthCondition.DIABETES -> stringResource(R.string.health_condition_diabetes)
+        HealthCondition.HYPERTENSION -> stringResource(R.string.health_condition_hypertension)
+        HealthCondition.CHOLESTEROL -> stringResource(R.string.health_condition_cholesterol)
     }
 }

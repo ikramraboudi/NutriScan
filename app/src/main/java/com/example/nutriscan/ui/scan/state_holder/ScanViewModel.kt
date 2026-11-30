@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Resource
+import com.example.nutriscan.domain.models.HealthCondition
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.domain.models.Nutriments
@@ -12,6 +13,7 @@ import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.domain.use_cases.AddMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.AnalyzeMealPhotoUseCase
 import com.example.nutriscan.domain.use_cases.DeleteScanHistoryItemUseCase
+import com.example.nutriscan.domain.use_cases.EvaluateHealthConditionAlertsUseCase
 import com.example.nutriscan.domain.use_cases.GetAlternativesUseCase
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.GetProductByBarcodeUseCase
@@ -40,13 +42,15 @@ class ScanViewModel @Inject constructor(
     private val addMealEntryUseCase: AddMealEntryUseCase,
     private val getScanHistoryUseCase: GetScanHistoryUseCase,
     private val deleteScanHistoryItemUseCase: DeleteScanHistoryItemUseCase,
-    private val matchAllergensUseCase: MatchAllergensUseCase
+    private val matchAllergensUseCase: MatchAllergensUseCase,
+    private val evaluateHealthConditionAlertsUseCase: EvaluateHealthConditionAlertsUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(ScanState())
     val state: State<ScanState> = _state
 
     private var userAllergies: List<String> = emptyList()
+    private var userHealthConditions: List<HealthCondition> = emptyList()
     private var searchJob: Job? = null
     private var loadProductJob: Job? = null
 
@@ -55,15 +59,21 @@ class ScanViewModel @Inject constructor(
         observeScanHistory()
     }
 
-    /** Observe les allergies du profil et met à jour les alertes sur le produit affiché. */
+    /** Observe les allergies et conditions de santé du profil et met à jour les alertes produit. */
     private fun observeUserPreferences() {
         getNutritionGoalUseCase().onEach { result ->
             if (result is Resource.Success) {
                 userAllergies = result.data?.allergies ?: emptyList()
+                userHealthConditions = result.data?.healthConditions ?: emptyList()
                 val current = _state.value
                 _state.value = current.copy(
                     userAllergies = userAllergies,
                     allergenAlerts = matchAllergensUseCase(current.product, userAllergies),
+                    userHealthConditions = userHealthConditions,
+                    healthConditionAlerts = evaluateHealthConditionAlertsUseCase(
+                        current.product,
+                        userHealthConditions
+                    ),
                     mealAllergenAlerts = matchAllergensUseCase(current.detectedFoods, userAllergies),
                     searchAllergenAlertsByBarcode = computeAllergensByBarcode(current.searchResults),
                     historyAllergenAlertsByBarcode = computeAllergensByBarcode(current.scanHistory)
@@ -120,6 +130,7 @@ class ScanViewModel @Inject constructor(
                 isProductFromOfflineCache = false,
                 alternatives = emptyList(),
                 allergenAlerts = emptyList(),
+                healthConditionAlerts = emptyList(),
                 error = null
             )
         } else {
@@ -141,12 +152,17 @@ class ScanViewModel @Inject constructor(
                 is Resource.Success -> {
                     val product = result.data
                     val alerts = matchAllergensUseCase(product, userAllergies)
+                    val conditionAlerts = evaluateHealthConditionAlertsUseCase(
+                        product,
+                        userHealthConditions
+                    )
                     val isOfflineCache = result.message == GetProductByBarcodeUseCase.CACHE_OFFLINE_MESSAGE
                     _state.value = _state.value.copy(
                         isLoading = false,
                         product = product,
                         isProductFromOfflineCache = isOfflineCache,
                         allergenAlerts = alerts,
+                        healthConditionAlerts = conditionAlerts,
                         error = null
                     )
                     product?.let { loadAlternatives(it) }

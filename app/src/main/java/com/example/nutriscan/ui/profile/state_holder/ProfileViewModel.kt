@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.common.Resource
+import com.example.nutriscan.domain.models.HealthCondition
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.domain.use_cases.BuildReminderPlanUseCase
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
@@ -137,6 +138,7 @@ class ProfileViewModel @Inject constructor(
                         dailyCarbs = goal.dailyCarbsGrams.toString(),
                         dailyFat = goal.dailyFatGrams.toString(),
                         allergies = goal.allergies,
+                        healthConditions = goal.healthConditions,
                         notificationsEnabled = goal.notificationsEnabled,
                         walkRemindersEnabled = goal.walkRemindersEnabled,
                         waterRemindersEnabled = goal.waterRemindersEnabled,
@@ -223,6 +225,23 @@ class ProfileViewModel @Inject constructor(
         _state.value = _state.value.copy(allergies = current)
     }
 
+    /** Active ou désactive une condition de santé nutritionnelle et persiste dans Room. */
+    fun toggleHealthCondition(condition: HealthCondition) {
+        val current = _state.value.healthConditions.toMutableList()
+        if (current.contains(condition)) {
+            current.remove(condition)
+        } else {
+            current.add(condition)
+        }
+        val baseGoal = _state.value.goal ?: buildGoalFromState()
+        val updatedGoal = baseGoal.copy(healthConditions = current.toList())
+        _state.value = _state.value.copy(
+            healthConditions = current.toList(),
+            goal = updatedGoal
+        )
+        persistPreferences(updatedGoal)
+    }
+
     /** Active ou désactive les rappels de repas et persiste immédiatement. */
     fun toggleNotifications(enabled: Boolean) {
         val baseGoal = _state.value.goal ?: buildGoalFromState()
@@ -296,6 +315,7 @@ class ProfileViewModel @Inject constructor(
             dailyCarbsGrams = _state.value.dailyCarbs.toIntOrNull() ?: 220,
             dailyFatGrams = _state.value.dailyFat.toIntOrNull() ?: 65,
             allergies = _state.value.allergies,
+            healthConditions = _state.value.healthConditions,
             weightKg = _state.value.weightKg.replace(',', '.').toDoubleOrNull() ?: 70.0,
             heightCm = _state.value.heightCm.replace(',', '.').toDoubleOrNull() ?: 175.0,
             age = _state.value.age.toIntOrNull() ?: 25,
@@ -358,6 +378,7 @@ class ProfileViewModel @Inject constructor(
             dailyCarbsGrams = carbs,
             dailyFatGrams = fat,
             allergies = _state.value.allergies,
+            healthConditions = _state.value.healthConditions,
             weightKg = weight,
             heightCm = height,
             age = age,

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.Recommendation
+import com.example.nutriscan.domain.use_cases.GetRecommendationsUseCase
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.MacroCarbs
 import com.example.nutriscan.ui.theme.PrimaryContainerDark
@@ -125,7 +127,20 @@ fun NutritionAdviceCard(
         "warning" -> Icons.Default.Warning
         "water" -> Icons.Default.WaterDrop
         "shield" -> Icons.Default.VerifiedUser
+        "health" -> Icons.Default.HealthAndSafety
         else -> Icons.Default.TipsAndUpdates
+    }
+    val (displayTitle, displayDescription) = when (recommendation.id) {
+        GetRecommendationsUseCase.REC_HEALTH_DIABETES_ID ->
+            stringResource(R.string.health_tip_diabetes_title) to
+                stringResource(R.string.health_tip_diabetes_desc)
+        GetRecommendationsUseCase.REC_HEALTH_HYPERTENSION_ID ->
+            stringResource(R.string.health_tip_hypertension_title) to
+                stringResource(R.string.health_tip_hypertension_desc)
+        GetRecommendationsUseCase.REC_HEALTH_CHOLESTEROL_ID ->
+            stringResource(R.string.health_tip_cholesterol_title) to
+                stringResource(R.string.health_tip_cholesterol_desc)
+        else -> recommendation.title to recommendation.description
     }
     val categoryLabel = when (recommendation.category.uppercase()) {
         "MACROS" -> stringResource(R.string.tip_category_macros)
@@ -203,7 +218,7 @@ fun NutritionAdviceCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = recommendation.title,
+                        text = displayTitle,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = if (expanded) Int.MAX_VALUE else 1,
@@ -221,7 +236,7 @@ fun NutritionAdviceCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = recommendation.description,
+                text = displayDescription,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 2,

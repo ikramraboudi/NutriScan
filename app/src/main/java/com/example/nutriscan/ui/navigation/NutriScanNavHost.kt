@@ -327,6 +327,7 @@ fun NutriScanNavHost(
                     onSelectLanguage = viewModel::selectLanguage,
                     onUpdateProfilePhoto = viewModel::updateProfilePhoto,
                     onRemoveProfilePhoto = viewModel::removeProfilePhoto,
+                    onToggleHealthCondition = viewModel::toggleHealthCondition,
                     onNavigateToGoalEdit = { navController.navigate(Screen.GoalEdit.route) },
                     onLogout = onLogout
                 )
