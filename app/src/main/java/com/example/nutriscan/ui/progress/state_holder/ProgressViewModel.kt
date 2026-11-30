@@ -10,6 +10,7 @@ import com.example.nutriscan.domain.use_cases.DeleteMealEntryUseCase
 import com.example.nutriscan.domain.use_cases.GenerateNutritionPdfReportUseCase
 import com.example.nutriscan.domain.use_cases.GetHistoryUseCase
 import com.example.nutriscan.domain.use_cases.GetWeeklyStatsUseCase
+import com.example.nutriscan.domain.use_cases.SavePdfReportToDownloadsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -25,7 +26,8 @@ class ProgressViewModel @Inject constructor(
     private val getWeeklyStatsUseCase: GetWeeklyStatsUseCase,
     private val getHistoryUseCase: GetHistoryUseCase,
     private val deleteMealEntryUseCase: DeleteMealEntryUseCase,
-    private val generateNutritionPdfReportUseCase: GenerateNutritionPdfReportUseCase
+    private val generateNutritionPdfReportUseCase: GenerateNutritionPdfReportUseCase,
+    private val savePdfReportToDownloadsUseCase: SavePdfReportToDownloadsUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(ProgressState())
@@ -102,6 +104,7 @@ class ProgressViewModel @Inject constructor(
                     _state.value = _state.value.copy(
                         isExportingPdf = true,
                         exportedPdfUri = null,
+                        downloadedPdfFileName = null,
                         error = null
                     )
                 }
@@ -109,6 +112,7 @@ class ProgressViewModel @Inject constructor(
                     _state.value = _state.value.copy(
                         isExportingPdf = false,
                         exportedPdfUri = result.data,
+                        downloadedPdfFileName = null,
                         error = null
                     )
                 }
@@ -122,8 +126,39 @@ class ProgressViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
-    /** Réinitialise l'URI du PDF exporté après ouverture du partage Android. */
+    /** Enregistre le bilan PDF affiché dans le dossier Téléchargements/NutriScan. */
+    fun downloadExportedPdf(sourceUri: String) {
+        savePdfReportToDownloadsUseCase(sourceUri).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(
+                        isDownloadingPdf = true,
+                        downloadedPdfFileName = null,
+                        error = null
+                    )
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        isDownloadingPdf = false,
+                        downloadedPdfFileName = result.data,
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isDownloadingPdf = false,
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Réinitialise l'état de l'aperçu PDF à la fermeture de la feuille de bilan. */
     fun clearExportedPdf() {
-        _state.value = _state.value.copy(exportedPdfUri = null)
+        _state.value = _state.value.copy(
+            exportedPdfUri = null,
+            downloadedPdfFileName = null
+        )
     }
 }

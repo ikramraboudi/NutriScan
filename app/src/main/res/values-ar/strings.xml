@@ -335,6 +335,17 @@
     <string name="export_pdf_daily">تقرير اليوم</string>
     <string name="export_pdf_weekly">تقرير الأسبوع</string>
     <string name="export_pdf_share_title">مشاركة تقرير نوتري سكان PDF</string>
+    <string name="export_pdf_preview_title">معاينة تقرير PDF</string>
+    <string name="export_pdf_pages_count">%1$d صفحة</string>
+    <string name="export_pdf_page_label">الصفحة %1$d من %2$d</string>
+    <string name="export_pdf_download_btn">تنزيل</string>
+    <string name="export_pdf_open_share_btn">فتح / مشاركة</string>
+    <string name="export_pdf_open_external">فتح في قارئ PDF</string>
+    <string name="export_pdf_share_action">مشاركة ملف PDF</string>
+    <string name="export_pdf_saved_downloads">تم الحفظ في التنزيلات/NutriScan: %1$s</string>
+    <string name="export_pdf_no_viewer">لا يوجد تطبيق PDF مثبت — استخدم تنزيل أو مشاركة.</string>
+    <string name="export_pdf_render_error">تعذر عرض معاينة ملف PDF.</string>
+    <string name="close">إغلاق</string>
     <string name="pdf_period_daily">التقرير اليومي</string>
     <string name="pdf_period_weekly">ملخص التقرير الأسبوعي</string>
     <string name="pdf_generated_at">تم الإنشاء في %1$s</string>

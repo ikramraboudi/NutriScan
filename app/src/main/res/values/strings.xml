@@ -335,6 +335,17 @@
     <string name="export_pdf_daily">Bilan du jour</string>
     <string name="export_pdf_weekly">Bilan de la semaine</string>
     <string name="export_pdf_share_title">Partager le bilan NutriScan (PDF)</string>
+    <string name="export_pdf_preview_title">Aperçu du bilan PDF</string>
+    <string name="export_pdf_pages_count">%1$d page(s)</string>
+    <string name="export_pdf_page_label">Page %1$d / %2$d</string>
+    <string name="export_pdf_download_btn">Télécharger</string>
+    <string name="export_pdf_open_share_btn">Ouvrir / Partager</string>
+    <string name="export_pdf_open_external">Ouvrir dans un lecteur PDF</string>
+    <string name="export_pdf_share_action">Partager le fichier PDF</string>
+    <string name="export_pdf_saved_downloads">Enregistré dans Téléchargements/NutriScan : %1$s</string>
+    <string name="export_pdf_no_viewer">Aucune application PDF installée — utilisez Télécharger ou Partager.</string>
+    <string name="export_pdf_render_error">Impossible d\'afficher l\'aperçu du PDF.</string>
+    <string name="close">Fermer</string>
     <string name="pdf_period_daily">Bilan de la journée</string>
     <string name="pdf_period_weekly">Bilan hebdomadaire (moyenne)</string>
     <string name="pdf_generated_at">Généré le %1$s</string>

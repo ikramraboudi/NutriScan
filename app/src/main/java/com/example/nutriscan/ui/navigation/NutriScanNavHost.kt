@@ -280,6 +280,7 @@ fun NutriScanNavHost(
                     state = viewModel.state.value,
                     onNavigateToHistory = { navController.navigate(Screen.History.route) },
                     onExportPdf = viewModel::exportPdfReport,
+                    onDownloadPdf = viewModel::downloadExportedPdf,
                     onClearExportedPdf = viewModel::clearExportedPdf
                 )
             }

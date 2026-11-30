@@ -335,6 +335,17 @@
     <string name="export_pdf_daily">Daily report</string>
     <string name="export_pdf_weekly">Weekly report</string>
     <string name="export_pdf_share_title">Share NutriScan PDF report</string>
+    <string name="export_pdf_preview_title">PDF Report Preview</string>
+    <string name="export_pdf_pages_count">%1$d page(s)</string>
+    <string name="export_pdf_page_label">Page %1$d / %2$d</string>
+    <string name="export_pdf_download_btn">Download</string>
+    <string name="export_pdf_open_share_btn">Open / Share</string>
+    <string name="export_pdf_open_external">Open in PDF viewer</string>
+    <string name="export_pdf_share_action">Share PDF file</string>
+    <string name="export_pdf_saved_downloads">Saved to Downloads/NutriScan: %1$s</string>
+    <string name="export_pdf_no_viewer">No PDF viewer installed — use Download or Share.</string>
+    <string name="export_pdf_render_error">Unable to render PDF preview.</string>
+    <string name="close">Close</string>
     <string name="pdf_period_daily">Daily Report</string>
     <string name="pdf_period_weekly">Weekly Summary Report</string>
     <string name="pdf_generated_at">Generated on %1$s</string>

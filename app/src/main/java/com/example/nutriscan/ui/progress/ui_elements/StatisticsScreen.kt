@@ -2,8 +2,6 @@ package com.example.nutriscan.ui.progress.ui_elements
 
 import com.example.nutriscan.ui.progress.state_holder.ProgressState
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -54,7 +52,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +67,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,26 +102,13 @@ fun StatisticsScreen(
     state: ProgressState,
     onNavigateToHistory: () -> Unit,
     onExportPdf: (ReportPeriod) -> Unit = {},
+    onDownloadPdf: (String) -> Unit = {},
     onClearExportedPdf: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val stats = state.weeklyStats
     val scrollState = rememberScrollState()
     var showExportDialog by remember { mutableStateOf(false) }
-
-    val shareTitle = stringResource(R.string.export_pdf_share_title)
-    LaunchedEffect(state.exportedPdfUri) {
-        val uriString = state.exportedPdfUri ?: return@LaunchedEffect
-        val parsedUri = Uri.parse(uriString)
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, parsedUri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(shareIntent, shareTitle))
-        onClearExportedPdf()
-    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -449,6 +432,18 @@ fun StatisticsScreen(
                     Text(text = stringResource(R.string.cancel))
                 }
             }
+        )
+    }
+
+    // Aperçu natif immédiat du bilan PDF généré avec téléchargement direct et ouverture/partage
+    state.exportedPdfUri?.let { exportedUri ->
+        PdfReportPreviewDialog(
+            pdfUriString = exportedUri,
+            isDownloading = state.isDownloadingPdf,
+            downloadedFileName = state.downloadedPdfFileName,
+            errorMessage = state.error,
+            onDownload = onDownloadPdf,
+            onDismiss = onClearExportedPdf
         )
     }
 }
