@@ -16,6 +16,7 @@ import javax.inject.Inject
 class LoginUserUseCase @Inject constructor(
     private val authRepository: AuthRepository
 ) {
+    /** Authentifie l'utilisateur et mappe AuthException en code d'erreur UI. */
     operator fun invoke(
         identifier: String,
         password: String

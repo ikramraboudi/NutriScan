@@ -30,6 +30,7 @@ class ReportExportRepositoryImpl @Inject constructor(
     private val application: Application
 ) : ReportExportRepository {
 
+    /** Crée le PDF A4 dans cacheDir/exports et retourne son URI FileProvider partageable. */
     override suspend fun exportNutritionReportPdf(reportData: NutritionReportExportData): String {
         val localizedRes = createLocalizedResources(reportData.languageCode)
         val exportsDir = File(application.cacheDir, EXPORTS_DIR).apply { mkdirs() }
@@ -54,6 +55,7 @@ class ReportExportRepositoryImpl @Inject constructor(
         ).toString()
     }
 
+    /** Crée un objet Resources configuré dans la langue choisie du profil. */
     private fun createLocalizedResources(languageCode: String): Resources {
         val locale = Locale(languageCode.ifBlank { "fr" })
         val config = Configuration(application.resources.configuration).apply {
@@ -85,6 +87,7 @@ class ReportExportRepositoryImpl @Inject constructor(
         private val cardStroke = Color.rgb(220, 232, 226)
         private val cardBg = Color.rgb(248, 250, 249)
 
+        /** Orchestre le dessin complet de toutes les sections du rapport PDF. */
         fun render() {
             startNewPage()
             drawHeaderBanner()
@@ -100,6 +103,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             finishCurrentPage()
         }
 
+        /** Ouvre une nouvelle page A4 et réinitialise le curseur vertical y. */
         private fun startNewPage() {
             finishCurrentPage()
             pageNumber++
@@ -109,12 +113,14 @@ class ReportExportRepositoryImpl @Inject constructor(
             y = margin
         }
 
+        /** Finalise la page PDF en cours dans le document. */
         private fun finishCurrentPage() {
             currentPage?.let { document.finishPage(it) }
             currentPage = null
             canvas = null
         }
 
+        /** Déclenche un saut de page si l'espace restant est insuffisant. */
         private fun ensureSpace(neededHeight: Float) {
             if (y + neededHeight > pageHeight - 44f) {
                 drawPageFooter()
@@ -122,6 +128,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             }
         }
 
+        /** Dessine la bannière supérieure avec nom utilisateur, période et date. */
         private fun drawHeaderBanner() {
             val c = canvas ?: return
             val bannerHeight = 86f
@@ -162,6 +169,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += bannerHeight + 16f
         }
 
+        /** Dessine l'encart coloré de validation (zone 85-115 %) et la série streak. */
         private fun drawValidationBanner() {
             ensureSpace(64f)
             val c = canvas ?: return
@@ -210,6 +218,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += 66f
         }
 
+        /** Dessine la grille de 4 cartes KPI (Calories, Protéines, Glucides, Hydratation). */
         private fun drawKpiSummaryGrid() {
             ensureSpace(84f)
             val c = canvas ?: return
@@ -260,6 +269,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += boxH + 16f
         }
 
+        /** Dessine le bloc niveau d'activité, TDEE et conseil associé. */
         private fun drawActivitySection() {
             ensureSpace(58f)
             drawSectionTitle(res.getString(R.string.activity_stats_title))
@@ -289,6 +299,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += 10f
         }
 
+        /** Dessine le récapitulatif jour par jour sur 7 jours (rapport hebdo). */
         private fun drawWeeklyBreakdownTable() {
             ensureSpace(64f)
             drawSectionTitle(res.getString(R.string.weekly_intake_title))
@@ -314,6 +325,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += 10f
         }
 
+        /** Dessine la liste détaillée des repas consommés sur la période. */
         private fun drawMealsTable() {
             ensureSpace(50f)
             drawSectionTitle(res.getString(R.string.today_meals_title))
@@ -338,6 +350,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += 10f
         }
 
+        /** Dessine la section des conseils nutritionnels personnalisés. */
         private fun drawAdviceSection() {
             if (data.recommendations.isEmpty()) return
             ensureSpace(50f)
@@ -351,6 +364,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             }
         }
 
+        /** Dessine un titre de section souligné dans le PDF. */
         private fun drawSectionTitle(title: String) {
             ensureSpace(26f)
             val c = canvas ?: return
@@ -373,6 +387,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += 26f
         }
 
+        /** Dessine un paragraphe avec retour à la ligne automatique via StaticLayout. */
         private fun drawWrappedText(text: String, color: Int, size: Float, bold: Boolean) {
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = color
@@ -396,6 +411,7 @@ class ReportExportRepositoryImpl @Inject constructor(
             y += layout.height + 4f
         }
 
+        /** Dessine le numéro de page en pied de page A4. */
         private fun drawPageFooter() {
             val c = canvas ?: return
             val footerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -10,6 +10,7 @@ import javax.inject.Inject
  */
 class CalculateHealthScoreUseCase @Inject constructor() {
 
+    /** Calcule le score santé global (0..100) avec points positifs et alertes. */
     operator fun invoke(
         nutriScoreGrade: String?,
         novaGroup: Int?,

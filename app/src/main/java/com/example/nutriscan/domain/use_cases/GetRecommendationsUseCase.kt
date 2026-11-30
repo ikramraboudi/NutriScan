@@ -18,6 +18,7 @@ class GetRecommendationsUseCase @Inject constructor(
     private val goalRepository: GoalRepository
 ) {
 
+    /** Produit les conseils du jour (protéines, reste calorique, hydratation, allergies). */
     operator fun invoke(date: String): Flow<Resource<List<Recommendation>>> {
         val entriesFlow = mealRepository.observeEntriesByDate(date)
         val goalFlow = goalRepository.observeGoal()

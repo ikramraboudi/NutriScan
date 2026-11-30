@@ -16,6 +16,7 @@ import javax.inject.Inject
 class GetCurrentUserUseCase @Inject constructor(
     private val authRepository: AuthRepository
 ) {
+    /** Observe en temps réel l'utilisateur connecté dans Room. */
     operator fun invoke(): Flow<Resource<User?>> =
         authRepository.observeCurrentUser()
             .map<_, Resource<User?>> { userData ->

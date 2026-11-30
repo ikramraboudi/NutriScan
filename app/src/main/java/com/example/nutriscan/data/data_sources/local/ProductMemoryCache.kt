@@ -13,6 +13,7 @@ import javax.inject.Singleton
 class ProductMemoryCache @Inject constructor() {
 
     private val cache = object : LinkedHashMap<String, ProductData>(16, 0.75f, true) {
+        // Évince l'entrée la moins récemment utilisée au-delà de la capacité max
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ProductData>?): Boolean {
             return size > Constants.PRODUCT_CACHE_SIZE
         }

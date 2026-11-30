@@ -619,6 +619,7 @@ fun ProfileScreen(
     }
 }
 
+/** Extrait jusqu'à 2 initiales majuscules du nom complet pour l'avatar par défaut. */
 private fun extractInitials(fullName: String): String {
     val parts = fullName.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
     return when {
@@ -628,6 +629,7 @@ private fun extractInitials(fullName: String): String {
     }
 }
 
+/** Puce affichant une mesure biométrique (poids, taille ou IMC). */
 @Composable
 private fun BioChip(title: String, value: String, subtitle: String? = null) {
     Column(
@@ -645,6 +647,7 @@ private fun BioChip(title: String, value: String, subtitle: String? = null) {
     }
 }
 
+/** Pillule colorée résumant un objectif macro (P, G ou L) dans le profil. */
 @Composable
 private fun GoalMacroPill(name: String, grams: String, color: Color) {
     Column(

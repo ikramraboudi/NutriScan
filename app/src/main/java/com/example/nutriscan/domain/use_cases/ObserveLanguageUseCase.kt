@@ -13,6 +13,7 @@ class ObserveLanguageUseCase @Inject constructor(
     private val profileRepository: ProfileRepository
 ) {
 
+    /** Observe en temps réel le code langue actif du profil. */
     operator fun invoke(): Flow<Resource<String>> = flow {
         emit(Resource.Loading())
         try {

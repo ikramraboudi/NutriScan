@@ -32,14 +32,17 @@ class BarcodeAnalyzer(
     @Volatile
     private var isScanning = true
 
+    /** Met l'analyseur en pause pour éviter les détections multiples. */
     fun pauseScanning() {
         isScanning = false
     }
 
+    /** Réactive la détection de codes-barres sur les frames suivantes. */
     fun resumeScanning() {
         isScanning = true
     }
 
+    /** Analyse chaque image CameraX avec ML Kit Barcode Scanning. */
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(imageProxy: ImageProxy) {
         val mediaImage = imageProxy.image

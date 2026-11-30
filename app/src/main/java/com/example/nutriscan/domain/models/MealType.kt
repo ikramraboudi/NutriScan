@@ -10,6 +10,7 @@ enum class MealType(val displayName: String) {
     SNACK("Collation");
 
     companion object {
+        /** Convertit une chaîne persistée en MealType (SNACK par défaut). */
         fun fromString(type: String?): MealType {
             return entries.firstOrNull { it.name.equals(type, ignoreCase = true) } ?: SNACK
         }

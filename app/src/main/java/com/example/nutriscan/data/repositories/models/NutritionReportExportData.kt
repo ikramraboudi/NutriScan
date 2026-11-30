@@ -63,6 +63,7 @@ data class NutritionReportExportData(
     val validationPercentage: Int
 )
 
+/** Convertit le bilan métier NutritionReportData en modèle exportable PDF. */
 fun NutritionReportData.toReportExportData(): NutritionReportExportData {
     return NutritionReportExportData(
         userFullName = userFullName,

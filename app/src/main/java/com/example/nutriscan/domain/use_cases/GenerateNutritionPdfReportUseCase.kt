@@ -38,6 +38,7 @@ class GenerateNutritionPdfReportUseCase @Inject constructor(
     private val reportExportRepository: ReportExportRepository
 ) {
 
+    /** Génère le PDF (Jour ou Semaine) et émet l'URI prête au partage. */
     operator fun invoke(
         period: ReportPeriod,
         dateStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -52,6 +53,7 @@ class GenerateNutritionPdfReportUseCase @Inject constructor(
         }
     }
 
+    /** Agrège utilisateur, repas, hydratation, stats, conseils et statut de validation. */
     suspend fun buildReportData(
         period: ReportPeriod,
         dateStr: String
@@ -151,6 +153,7 @@ class GenerateNutritionPdfReportUseCase @Inject constructor(
         }
     }
 
+    /** Évalue le statut calorique par rapport à la zone cible 85-115 %. */
     private fun evaluateValidation(
         consumedCalories: Int,
         goalCalories: Int,

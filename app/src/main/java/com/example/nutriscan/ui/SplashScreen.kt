@@ -307,6 +307,7 @@ fun SplashScreen(
     }
 }
 
+/** Illustration vectorielle animée d'aliments sains avec bulles caloriques flottantes. */
 @Composable
 private fun HealthyFoodsArtworkSection(
     isDark: Boolean,
@@ -338,6 +339,7 @@ private fun HealthyFoodsArtworkSection(
             val cw = size.width
             val ch = size.height
             val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            // Retourne l'abscisse en miroir si la langue arabe (RTL) est active
             fun xAt(fraction: Float): Float = if (isRtl) cw * (1f - fraction) else cw * fraction
 
             // Halo vert doux en arrière-plan
@@ -469,6 +471,7 @@ private fun HealthyFoodsArtworkSection(
     }
 }
 
+/** Dessine un point d'ancrage et son halo optionnel au bout d'un trait de liaison. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAnchorNode(
     center: Offset,
     dotColor: Color,
@@ -480,6 +483,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAnchorNode(
     drawCircle(color = dotColor, radius = 4.dp.toPx(), center = center)
 }
 
+/** Pastille flottante affichant une estimation calorique sur l'illustration d'accueil. */
 @Composable
 private fun CalorieFloatingPill(
     text: String,

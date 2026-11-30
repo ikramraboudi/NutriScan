@@ -330,6 +330,7 @@ fun MealResultScreen(
     }
 }
 
+/** Boîte de dialogue modale permettant de renommer et ajuster le grammage d'un aliment IA. */
 @Composable
 private fun EditDetectedFoodDialog(
     food: DetectedFood,

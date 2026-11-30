@@ -28,6 +28,7 @@ class ProfileRepositoryImpl @Inject constructor(
     private val application: Application
 ) : ProfileRepository {
 
+    /** Observe en temps réel le code langue actif ("fr", "ar", "en"). */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeLanguageCode(): Flow<String> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeUserId ->
@@ -38,6 +39,7 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Persiste la langue choisie dans Room pour l'utilisateur actif. */
     override suspend fun saveLanguageCode(languageCode: String) {
         val safeCode = normalizeLanguageCode(languageCode)
         val userId = sessionDao.getActiveUserId() ?: Constants.GUEST_USER_ID
@@ -45,6 +47,7 @@ class ProfileRepositoryImpl @Inject constructor(
         nutritionGoalDao.saveGoal(current.copy(languageCode = safeCode))
     }
 
+    /** Observe l'URI locale de la photo de profil du compte connecté. */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeAvatarUri(): Flow<String?> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeUserId ->
@@ -56,6 +59,7 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Compresse et copie la photo dans filesDir/avatars (ou la supprime si null). */
     override suspend fun updateProfilePhoto(sourceUriString: String?): String? {
         val userId = sessionDao.getActiveUserId() ?: return null
         val avatarsDir = File(application.filesDir, AVATARS_DIR).apply { mkdirs() }
@@ -88,6 +92,7 @@ class ProfileRepositoryImpl @Inject constructor(
         private const val AVATARS_DIR = "avatars"
         private val SUPPORTED_LANGUAGES = setOf("fr", "ar", "en")
 
+        /** Normalise le code langue vers une valeur supportée ("fr", "ar", "en"). */
         fun normalizeLanguageCode(code: String?): String {
             val cleaned = code?.trim()?.lowercase() ?: "fr"
             return if (cleaned in SUPPORTED_LANGUAGES) cleaned else "fr"

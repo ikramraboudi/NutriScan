@@ -13,6 +13,7 @@ class DeleteMealEntryUseCase @Inject constructor(
     private val mealRepository: MealRepository
 ) {
 
+    /** Supprime une entrée de repas du journal par son identifiant. */
     operator fun invoke(id: Long): Flow<Resource<Unit>> = flow {
         try {
             emit(Resource.Loading())

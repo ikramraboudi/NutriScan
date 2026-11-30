@@ -54,6 +54,7 @@ class ScanViewModel @Inject constructor(
         observeScanHistory()
     }
 
+    /** Observe les allergies du profil et met à jour les alertes sur le produit affiché. */
     private fun observeUserPreferences() {
         getNutritionGoalUseCase().onEach { result ->
             if (result is Resource.Success) {
@@ -67,6 +68,7 @@ class ScanViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Observe en temps réel l'historique des produits scannés dans Room. */
     private fun observeScanHistory() {
         getScanHistoryUseCase().onEach { result ->
             if (result is Resource.Success) {
@@ -77,6 +79,7 @@ class ScanViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Supprime un produit de l'historique des scans et du cache RAM. */
     fun deleteScanHistoryItem(barcode: String) {
         viewModelScope.launch {
             deleteScanHistoryItemUseCase(barcode)

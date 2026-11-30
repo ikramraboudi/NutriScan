@@ -13,6 +13,7 @@ class SetLanguageUseCase @Inject constructor(
     private val profileRepository: ProfileRepository
 ) {
 
+    /** Sauvegarde le code langue choisi ("fr", "ar", "en") dans Room. */
     operator fun invoke(languageCode: String): Flow<Resource<Unit>> = flow {
         try {
             emit(Resource.Loading())

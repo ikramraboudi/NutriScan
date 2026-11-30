@@ -27,6 +27,7 @@ import javax.inject.Singleton
 object DatabaseModule {
 
     private val MIGRATION_1_2 = object : Migration(1, 2) {
+        // Ajoute les colonnes userName et isScanned (v1 -> v2)
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 "ALTER TABLE nutrition_goals ADD COLUMN userName TEXT NOT NULL DEFAULT 'Utilisateur NutriScan'"
@@ -38,6 +39,7 @@ object DatabaseModule {
     }
 
     private val MIGRATION_2_3 = object : Migration(2, 3) {
+        // Ajoute la préférence de langue dans les objectifs (v2 -> v3)
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 "ALTER TABLE nutrition_goals ADD COLUMN languageCode TEXT NOT NULL DEFAULT 'fr'"
@@ -46,6 +48,7 @@ object DatabaseModule {
     }
 
     private val MIGRATION_3_4 = object : Migration(3, 4) {
+        // Active le multi-utilisateurs (users, sessions, hydrations + isolation par userId)
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
@@ -180,11 +183,13 @@ object DatabaseModule {
     }
 
     private val MIGRATION_4_5 = object : Migration(4, 5) {
+        // Ajoute l'URI locale de la photo de profil sur la table users (v4 -> v5)
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE `users` ADD COLUMN `avatarUri` TEXT")
         }
     }
 
+    /** Construit l'instance unique de la base Room avec toutes ses migrations. */
     @Provides
     @Singleton
     fun provideDatabase(app: Application): NutriScanLocalDB {
@@ -197,42 +202,49 @@ object DatabaseModule {
             .build()
     }
 
+    /** Fournit le DAO des produits alimentaires. */
     @Provides
     @Singleton
     fun provideProductDao(db: NutriScanLocalDB): ProductDao {
         return db.productDao
     }
 
+    /** Fournit le DAO du journal des repas. */
     @Provides
     @Singleton
     fun provideMealEntryDao(db: NutriScanLocalDB): MealEntryDao {
         return db.mealEntryDao
     }
 
+    /** Fournit le DAO des objectifs et préférences. */
     @Provides
     @Singleton
     fun provideNutritionGoalDao(db: NutriScanLocalDB): NutritionGoalDao {
         return db.nutritionGoalDao
     }
 
+    /** Fournit le DAO des comptes utilisateurs. */
     @Provides
     @Singleton
     fun provideUserDao(db: NutriScanLocalDB): UserDao {
         return db.userDao
     }
 
+    /** Fournit le DAO de session active. */
     @Provides
     @Singleton
     fun provideSessionDao(db: NutriScanLocalDB): SessionDao {
         return db.sessionDao
     }
 
+    /** Fournit le DAO de suivi quotidien d'hydratation. */
     @Provides
     @Singleton
     fun provideHydrationDao(db: NutriScanLocalDB): HydrationDao {
         return db.hydrationDao
     }
 
+    /** Fournit le cache mémoire LRU niveau 1 pour les produits. */
     @Provides
     @Singleton
     fun provideProductMemoryCache(): ProductMemoryCache {

@@ -40,6 +40,7 @@ fun NutriScoreBadge(
     }
 }
 
+/** Badge compact affichant la lettre Nutri-Score et sa couleur officielle. */
 @Composable
 fun CompactNutriScoreBadge(
     nutriScore: NutriScore,
@@ -69,6 +70,7 @@ fun CompactNutriScoreBadge(
     }
 }
 
+/** Bandeau officiel A-B-C-D-E mettant en avant la note du produit. */
 @Composable
 fun FullNutriScoreBanner(
     nutriScore: NutriScore,

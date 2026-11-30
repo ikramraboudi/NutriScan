@@ -24,12 +24,14 @@ sealed class Screen(val route: String) {
 
     // Écrans de résultats
     object ProductResult : Screen("product_result_screen/{barcode}") {
+        /** Construit la route de fiche produit pour un code-barres donné. */
         fun createRoute(barcode: String): String = "product_result_screen/$barcode"
     }
     object MealResult : Screen("meal_result_screen")
 
     // Écrans de gestion et édition
     object AddMeal : Screen("add_meal_screen?mealType={mealType}&date={date}&mealId={mealId}") {
+        /** Construit la route d'ajout ou d'édition de repas avec paramètres optionnels. */
         fun createRoute(mealType: String? = null, date: String? = null, mealId: Long? = null): String {
             val params = mutableListOf<String>()
             if (!mealType.isNullOrBlank()) params.add("mealType=$mealType")

@@ -13,12 +13,15 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface HydrationDao {
 
+    /** Observe en temps réel les ml d'eau bus à une date donnée pour l'utilisateur. */
     @Query("SELECT waterMl FROM hydrations WHERE userId = :userId AND date = :date LIMIT 1")
     fun observeWaterMl(userId: String, date: String): Flow<Int?>
 
+    /** Lit l'entrée d'hydratation d'un utilisateur pour une date précise. */
     @Query("SELECT * FROM hydrations WHERE userId = :userId AND date = :date LIMIT 1")
     suspend fun getHydration(userId: String, date: String): HydrationEntity?
 
+    /** Insère ou met à jour l'hydratation quotidienne. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertHydration(entity: HydrationEntity)
 }

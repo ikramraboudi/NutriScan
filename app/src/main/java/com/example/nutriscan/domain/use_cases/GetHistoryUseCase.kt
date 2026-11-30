@@ -15,6 +15,7 @@ class GetHistoryUseCase @Inject constructor(
     private val mealRepository: MealRepository
 ) {
 
+    /** Observe toute la chronologie des repas enregistrés par l'utilisateur. */
     operator fun invoke(): Flow<Resource<List<MealEntry>>> = flow {
         emit(Resource.Loading())
         try {

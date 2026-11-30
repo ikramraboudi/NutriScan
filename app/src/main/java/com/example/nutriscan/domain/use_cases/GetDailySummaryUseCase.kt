@@ -18,6 +18,7 @@ class GetDailySummaryUseCase @Inject constructor(
     private val goalRepository: GoalRepository
 ) {
 
+    /** Combine repas du jour et objectif utilisateur pour calculer DailySummary. */
     operator fun invoke(date: String): Flow<Resource<DailySummary>> {
         val entriesFlow = mealRepository.observeEntriesByDate(date)
         val goalFlow = goalRepository.observeGoal()

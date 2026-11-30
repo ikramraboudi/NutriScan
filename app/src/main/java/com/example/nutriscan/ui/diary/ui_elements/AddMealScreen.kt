@@ -448,11 +448,13 @@ fun AddMealScreen(
     }
 }
 
+/** Formate un nombre décimal proprement sans ".0" inutile pour l'édition. */
 private fun formatNumberInput(value: Double): String {
     val rounded = Math.round(value * 10.0) / 10.0
     return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
 }
 
+/** Formate une date YYYY-MM-DD en libellé lisible localisé (ou "Aujourd'hui"). */
 private fun formatFrenchDisplayDate(dateStr: String, todayLabel: String): String {
     return try {
         val sdfInput = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())

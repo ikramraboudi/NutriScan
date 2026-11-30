@@ -29,6 +29,7 @@ data class NutritionGoalEntity(
     val languageCode: String = "fr"
 )
 
+/** Convertit l'entité Room NutritionGoalEntity vers NutritionGoalData. */
 fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
     return NutritionGoalData(
         id = id,
@@ -51,6 +52,7 @@ fun NutritionGoalEntity.toNutritionGoalData(): NutritionGoalData {
     )
 }
 
+/** Convertit NutritionGoalData vers l'entité Room pour sauvegarde. */
 fun NutritionGoalData.toNutritionGoalEntity(): NutritionGoalEntity {
     return NutritionGoalEntity(
         userId = userId,

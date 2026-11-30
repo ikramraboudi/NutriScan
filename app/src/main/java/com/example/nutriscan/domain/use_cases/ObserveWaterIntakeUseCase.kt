@@ -10,5 +10,6 @@ import javax.inject.Inject
 class ObserveWaterIntakeUseCase @Inject constructor(
     private val repository: HydrationRepository
 ) {
+    /** Retourne le flux réactif d'eau consommée (ml) pour la date donnée. */
     operator fun invoke(date: String): Flow<Int> = repository.observeWaterMl(date)
 }

@@ -350,6 +350,7 @@ fun MealScanScreen(
                                         outputOptions,
                                         ContextCompat.getMainExecutor(context),
                                         object : ImageCapture.OnImageSavedCallback {
+                                            // Compresse la photo capturée puis lance l'analyse IA Gemini
                                             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                                                 isCapturing = false
                                                 val uri = Uri.fromFile(tempFile)
@@ -358,6 +359,7 @@ fun MealScanScreen(
                                                 onPhotoCaptured()
                                             }
 
+                                            // Libère l'état de capture si la prise de photo échoue
                                             override fun onError(exception: ImageCaptureException) {
                                                 isCapturing = false
                                                 exception.printStackTrace()
@@ -459,6 +461,7 @@ fun MealScanScreen(
     }
 }
 
+/** Badge animé en haut de la caméra indiquant si le détecteur est prêt ou en capture. */
 @Composable
 private fun MealDetectorStatusPill(isCapturing: Boolean) {
     val infiniteTransition = rememberInfiniteTransition(label = "detector_dot")
@@ -504,6 +507,7 @@ private fun MealDetectorStatusPill(isCapturing: Boolean) {
     }
 }
 
+/** Dessine le cadre aux 4 coins blancs/verts animés autour du plat visé. */
 @Composable
 private fun MealFramingOverlay(
     isCapturing: Boolean,

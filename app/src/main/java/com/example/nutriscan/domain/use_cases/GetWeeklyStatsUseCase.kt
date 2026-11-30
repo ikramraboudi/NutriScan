@@ -25,6 +25,7 @@ class GetWeeklyStatsUseCase @Inject constructor(
     private val goalRepository: GoalRepository
 ) {
 
+    /** Calcule bilan 7 jours glissants, moyenne, streak, BMR/TDEE et conseil d'activité. */
     operator fun invoke(endDateStr: String? = null): Flow<Resource<WeeklyStats>> {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         val dayLabelFormat = SimpleDateFormat("EEE", Locale.getDefault())
@@ -138,6 +139,7 @@ class GetWeeklyStatsUseCase @Inject constructor(
         }
     }
 
+    /** Associe au profil un conseil d'activité physique adapté au niveau et au TDEE. */
     private fun resolveActivityAdvice(
         activityLevelCode: String,
         averageCalories: Double,

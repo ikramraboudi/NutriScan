@@ -492,6 +492,7 @@ fun HomeScreen(
     }
 }
 
+/** Carte interactive d'hydratation avec 8 gouttes cliquables et raccourcis -250/+250/+500 ml. */
 @Composable
 private fun InteractiveHydrationCard(
     waterMl: Int,

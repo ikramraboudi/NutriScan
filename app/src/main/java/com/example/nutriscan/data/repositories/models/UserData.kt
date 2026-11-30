@@ -14,6 +14,7 @@ data class UserData(
     val avatarUri: String? = null
 )
 
+/** Convertit UserData en modèle métier User. */
 fun UserData.toUser(): User {
     return User(
         userId = userId,

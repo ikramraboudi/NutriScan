@@ -17,6 +17,7 @@ class AnalyzeMealPhotoUseCase @Inject constructor(
     private val repository: FoodAnalysisRepository
 ) {
 
+    /** Envoie les octets image vers Gemini Vision et retourne les aliments détectés. */
     operator fun invoke(imageBytes: ByteArray): Flow<Resource<List<DetectedFood>>> = flow {
         if (imageBytes.isEmpty()) {
             emit(Resource.Error("Aucune image fournie"))

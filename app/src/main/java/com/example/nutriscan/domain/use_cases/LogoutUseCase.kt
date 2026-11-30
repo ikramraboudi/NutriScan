@@ -12,6 +12,7 @@ import javax.inject.Inject
 class LogoutUseCase @Inject constructor(
     private val authRepository: AuthRepository
 ) {
+    /** Déconnecte la session courante sans supprimer les données locales. */
     operator fun invoke(): Flow<Resource<Unit>> = flow {
         emit(Resource.Loading())
         try {

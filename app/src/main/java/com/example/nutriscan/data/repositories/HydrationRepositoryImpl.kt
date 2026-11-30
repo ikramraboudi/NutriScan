@@ -19,6 +19,7 @@ class HydrationRepositoryImpl @Inject constructor(
     private val sessionDao: SessionDao
 ) : HydrationRepository {
 
+    /** Observe les millilitres d'eau consommés à cette date pour l'utilisateur actif. */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeWaterMl(date: String): Flow<Int> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeId ->
@@ -27,6 +28,7 @@ class HydrationRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Ajoute deltaMl (borné entre 0 et 10 000 ml) et persiste dans Room. */
     override suspend fun addWaterMl(date: String, deltaMl: Int) {
         val userId = sessionDao.getActiveUserId() ?: Constants.GUEST_USER_ID
         val current = hydrationDao.getHydration(userId, date)?.waterMl ?: 0

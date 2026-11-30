@@ -16,6 +16,7 @@ import javax.inject.Inject
 class RegisterUserUseCase @Inject constructor(
     private val authRepository: AuthRepository
 ) {
+    /** Vérifie la confirmation du mot de passe puis crée un compte utilisateur isolé. */
     operator fun invoke(
         fullName: String,
         username: String,

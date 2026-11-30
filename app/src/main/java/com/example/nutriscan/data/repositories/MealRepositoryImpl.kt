@@ -21,9 +21,11 @@ class MealRepositoryImpl @Inject constructor(
     private val sessionDao: SessionDao
 ) : MealRepository {
 
+    /** Retourne l'identifiant du compte actif (ou "guest" par défaut). */
     private suspend fun activeUserId(): String =
         sessionDao.getActiveUserId() ?: Constants.GUEST_USER_ID
 
+    /** Observe les repas d'une journée précise pour l'utilisateur actif. */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeEntriesByDate(date: String): Flow<List<MealEntryData>> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeId ->
@@ -34,6 +36,7 @@ class MealRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Observe les repas sur une période (stats hebdomadaires et export PDF). */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeEntriesBetween(startDate: String, endDate: String): Flow<List<MealEntryData>> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeId ->
@@ -44,6 +47,7 @@ class MealRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Observe tout l'historique des repas de l'utilisateur actif. */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeAllEntries(): Flow<List<MealEntryData>> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeId ->
@@ -54,19 +58,23 @@ class MealRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Enregistre ou met à jour un repas dans Room pour l'utilisateur actif. */
     override suspend fun addEntry(entry: MealEntryData): Long {
         val userId = activeUserId()
         return mealEntryDao.insertMealEntry(entry.copy(userId = userId).toMealEntryEntity())
     }
 
+    /** Lit un repas par ID s'il appartient à l'utilisateur actif. */
     override suspend fun getEntryById(id: Long): MealEntryData? {
         return mealEntryDao.getMealEntryById(activeUserId(), id)?.toMealEntryData()
     }
 
+    /** Supprime un repas de l'utilisateur actif par son identifiant. */
     override suspend fun deleteEntry(id: Long) {
         mealEntryDao.deleteMealEntry(activeUserId(), id)
     }
 
+    /** Efface tous les repas enregistrés de l'utilisateur actif. */
     override suspend fun clearAllEntries() {
         mealEntryDao.clearAllMealEntries(activeUserId())
     }

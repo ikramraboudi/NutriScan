@@ -7,6 +7,7 @@ enum class NutriScore {
     A, B, C, D, E, UNKNOWN;
 
     companion object {
+        /** Parse la lettre Nutri-Score (A..E) ou retourne UNKNOWN. */
         fun fromString(grade: String?): NutriScore {
             return when (grade?.trim()?.uppercase()) {
                 "A" -> A

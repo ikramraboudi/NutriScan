@@ -424,11 +424,13 @@ fun NutritionOcrResultDialog(
     }
 }
 
+/** Formate un décimal sans ".0" inutile pour pré-remplir les champs éditables. */
 private fun formatCleanDecimal(value: Double): String {
     val rounded = Math.round(value * 10.0) / 10.0
     return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
 }
 
+/** Affiche un macronutriment et son grammage dans la carte de synthèse OCR. */
 @Composable
 private fun OcrMacroItem(label: String, value: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

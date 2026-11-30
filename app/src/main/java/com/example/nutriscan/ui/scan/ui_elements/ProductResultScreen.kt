@@ -217,6 +217,7 @@ fun ProductResultScreen(
     }
 }
 
+/** Contenu détaillé du produit (image, allergènes, HealthScore, Nutri-Score, macros, alternatives). */
 @Composable
 private fun ProductDetailContent(
     product: Product,
@@ -493,6 +494,7 @@ private fun ProductDetailContent(
     }
 }
 
+/** Ligne du tableau des valeurs nutritionnelles pour 100g. */
 @Composable
 private fun NutrientRow(name: String, value: String, bold: Boolean = false, indent: Boolean = false) {
     Column {
@@ -520,6 +522,7 @@ private fun NutrientRow(name: String, value: String, bold: Boolean = false, inde
     }
 }
 
+/** Dialogue de sélection de portion (g) et de moment du repas pour ajouter au journal. */
 @Composable
 private fun AddToDiaryDialog(
     product: Product,

@@ -13,6 +13,7 @@ import javax.inject.Inject
 class ObserveProfilePhotoUseCase @Inject constructor(
     private val profileRepository: ProfileRepository
 ) {
+    /** Observe l'URI locale de la photo de profil active. */
     operator fun invoke(): Flow<Resource<String?>> =
         profileRepository.observeAvatarUri()
             .map<String?, Resource<String?>> { uri -> Resource.Success(uri) }

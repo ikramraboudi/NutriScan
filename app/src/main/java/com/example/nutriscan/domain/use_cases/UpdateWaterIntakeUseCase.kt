@@ -9,6 +9,7 @@ import javax.inject.Inject
 class UpdateWaterIntakeUseCase @Inject constructor(
     private val repository: HydrationRepository
 ) {
+    /** Met à jour la consommation d'eau du jour dans Room. */
     suspend operator fun invoke(date: String, deltaMl: Int) {
         repository.addWaterMl(date, deltaMl)
     }

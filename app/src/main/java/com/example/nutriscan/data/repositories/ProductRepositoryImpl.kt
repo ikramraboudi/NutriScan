@@ -29,11 +29,14 @@ class ProductRepositoryImpl @Inject constructor(
     private val sessionDao: SessionDao
 ) : ProductRepository {
 
+    /** Retourne l'utilisateur actif ou "guest". */
     private suspend fun activeUserId(): String =
         sessionDao.getActiveUserId() ?: Constants.GUEST_USER_ID
 
+    /** Construit la clé de cache RAM isolée par utilisateur. */
     private fun cacheKey(userId: String, barcode: String): String = "$userId:$barcode"
 
+    /** Cherche le produit en RAM (L1) puis dans Room (L2). */
     override suspend fun getCachedProduct(barcode: String): ProductData? {
         val userId = activeUserId()
         val key = cacheKey(userId, barcode)
@@ -54,6 +57,7 @@ class ProductRepositoryImpl @Inject constructor(
         return null
     }
 
+    /** Récupère le produit sur Open Food Facts (L3), l'enregistre dans Room (SSOT) puis en RAM. */
     override suspend fun refreshProduct(barcode: String): ProductData {
         val userId = activeUserId()
         val key = cacheKey(userId, barcode)
@@ -75,6 +79,7 @@ class ProductRepositoryImpl @Inject constructor(
         return persisted
     }
 
+    /** Recherche en ligne avec persistance locale et fallback SQL hors-ligne sur IOException. */
     override suspend fun searchProducts(query: String): List<ProductData> {
         val userId = activeUserId()
         return try {
@@ -112,6 +117,7 @@ class ProductRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Récupère des alternatives plus saines via Open Food Facts pour une catégorie. */
     override suspend fun getAlternatives(category: String, targetGrade: String?): List<ProductData> {
         val response = api.getAlternatives(
             categoriesTagsEn = category,
@@ -120,6 +126,7 @@ class ProductRepositoryImpl @Inject constructor(
         return response.products?.map { it.toProductData() } ?: emptyList()
     }
 
+    /** Observe l'historique des produits scannés pour l'utilisateur actif. */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeScanHistory(): Flow<List<ProductData>> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeId ->
@@ -130,12 +137,14 @@ class ProductRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Supprime un produit de l'historique Room et du cache mémoire. */
     override suspend fun deleteScanHistoryItem(barcode: String) {
         val userId = activeUserId()
         productDao.deleteProduct(userId, barcode)
         memoryCache.remove(cacheKey(userId, barcode))
     }
 
+    /** Purge l'historique produits Room et RAM de l'utilisateur actif. */
     override suspend fun clearScanHistory() {
         val userId = activeUserId()
         productDao.clearAllProducts(userId)

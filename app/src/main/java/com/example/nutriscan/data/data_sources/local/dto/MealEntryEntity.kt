@@ -24,6 +24,7 @@ data class MealEntryEntity(
     val userId: String = "guest"
 )
 
+/** Convertit l'entité Room MealEntryEntity en modèle de repository MealEntryData. */
 fun MealEntryEntity.toMealEntryData(): MealEntryData {
     return MealEntryData(
         id = id,
@@ -41,6 +42,7 @@ fun MealEntryEntity.toMealEntryData(): MealEntryData {
     )
 }
 
+/** Convertit le modèle MealEntryData en entité Room pour persistance. */
 fun MealEntryData.toMealEntryEntity(): MealEntryEntity {
     return MealEntryEntity(
         id = id,

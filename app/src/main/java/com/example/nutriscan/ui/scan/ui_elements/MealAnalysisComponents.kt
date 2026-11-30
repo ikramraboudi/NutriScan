@@ -586,6 +586,7 @@ fun MealSummaryHeroCard(
     }
 }
 
+/** Pastille compacte affichant un point coloré, les grammes et le nom d'un macro. */
 @Composable
 private fun CompactMacroDotPill(
     label: String,

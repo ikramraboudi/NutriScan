@@ -15,6 +15,7 @@ class SaveNutritionGoalUseCase @Inject constructor(
     private val goalRepository: GoalRepository
 ) {
 
+    /** Contrôle le seuil minimum (>= 800 kcal) puis persiste les objectifs dans Room. */
     operator fun invoke(goal: NutritionGoal): Flow<Resource<Unit>> = flow {
         if (goal.dailyCalories < 800) {
             emit(Resource.Error("L'objectif calorique minimum est de 800 kcal"))

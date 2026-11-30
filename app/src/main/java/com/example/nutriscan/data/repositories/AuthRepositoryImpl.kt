@@ -31,6 +31,7 @@ class AuthRepositoryImpl @Inject constructor(
     private val nutritionGoalDao: NutritionGoalDao
 ) : AuthRepository {
 
+    /** Observe la session active et charge automatiquement l'utilisateur associé. */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeCurrentUser(): Flow<UserData?> {
         return sessionDao.observeActiveUserId().flatMapLatest { activeUserId ->
@@ -42,11 +43,13 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Récupère de façon ponctuelle l'utilisateur actuellement connecté. */
     override suspend fun getCurrentUser(): UserData? {
         val activeUserId = sessionDao.getActiveUserId() ?: return null
         return userDao.getUserById(activeUserId)?.toUserData()
     }
 
+    /** Valide les champs, vérifie l'unicité, crée le compte et démarre la session. */
     override suspend fun register(
         fullName: String,
         username: String,
@@ -112,6 +115,7 @@ class AuthRepositoryImpl @Inject constructor(
         return entity.toUserData()
     }
 
+    /** Vérifie les identifiants contre le hash salé et active la session du compte. */
     override suspend fun login(identifier: String, password: String): UserData {
         val cleanIdentifier = identifier.trim()
         if (cleanIdentifier.isBlank()) {
@@ -144,10 +148,12 @@ class AuthRepositoryImpl @Inject constructor(
         return matched.toUserData()
     }
 
+    /** Ferme la session active dans Room sans toucher aux données du compte. */
     override suspend fun logout() {
         sessionDao.clearSession(System.currentTimeMillis())
     }
 
+    /** Vérifie la syntaxe basique d'une adresse email. */
     private fun isValidEmail(value: String): Boolean {
         val atIndex = value.indexOf('@')
         val dotIndex = value.lastIndexOf('.')
@@ -157,6 +163,7 @@ class AuthRepositoryImpl @Inject constructor(
     companion object {
         private val secureRandom = SecureRandom()
 
+        /** Génère un sel aléatoire (16 octets) et retourne "selHex:sha256Hex". */
         fun hashPassword(rawPassword: String): String {
             val salt = ByteArray(16)
             secureRandom.nextBytes(salt)
@@ -165,6 +172,7 @@ class AuthRepositoryImpl @Inject constructor(
             return "$saltHex:$digestHex"
         }
 
+        /** Vérifie un mot de passe contre le hash stocké en comparaison temps constant. */
         fun verifyPassword(rawPassword: String, storedHash: String): Boolean {
             val parts = storedHash.split(":", limit = 2)
             if (parts.size != 2 || parts[0].isBlank() || parts[1].isBlank()) return false
@@ -175,6 +183,7 @@ class AuthRepositoryImpl @Inject constructor(
             )
         }
 
+        /** Calcule l'empreinte SHA-256 hexadécimale d'une chaîne UTF-8. */
         private fun sha256Hex(input: String): String {
             val bytes = MessageDigest.getInstance("SHA-256")
                 .digest(input.toByteArray(Charsets.UTF_8))

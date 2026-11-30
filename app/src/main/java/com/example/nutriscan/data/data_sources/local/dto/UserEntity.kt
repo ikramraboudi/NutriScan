@@ -19,6 +19,7 @@ data class UserEntity(
     val avatarUri: String? = null
 )
 
+/** Convertit l'entité compte UserEntity vers le modèle UserData (sans hash). */
 fun UserEntity.toUserData(): UserData {
     return UserData(
         userId = userId,

@@ -15,6 +15,7 @@ class GetNutritionGoalUseCase @Inject constructor(
     private val goalRepository: GoalRepository
 ) {
 
+    /** Observe les objectifs nutritionnels (avec valeurs par défaut si absents). */
     operator fun invoke(): Flow<Resource<NutritionGoal>> = flow {
         emit(Resource.Loading())
         try {

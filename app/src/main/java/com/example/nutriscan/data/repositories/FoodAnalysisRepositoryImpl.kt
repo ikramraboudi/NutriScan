@@ -25,6 +25,7 @@ class FoodAnalysisRepositoryImpl @Inject constructor(
 
     private val gson = Gson()
 
+    /** Encode l'image en Base64, interroge Gemini Vision en JSON et mappe les aliments détectés. */
     override suspend fun analyzeMealPhoto(imageBytes: ByteArray): List<DetectedFoodData> {
         val apiKey = BuildConfig.GEMINI_API_KEY
         if (apiKey.isBlank()) {

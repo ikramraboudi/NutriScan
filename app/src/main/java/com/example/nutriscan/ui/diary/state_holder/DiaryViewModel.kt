@@ -59,6 +59,7 @@ class DiaryViewModel @Inject constructor(
         observeWeeklyStats()
     }
 
+    /** Observe le nom d'affichage configuré dans le profil. */
     private fun observeUserGoal() {
         getNutritionGoalUseCase().onEach { result ->
             if (result is Resource.Success) {
@@ -69,6 +70,7 @@ class DiaryViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Observe en temps réel l'hydratation d'aujourd'hui en ml. */
     private fun observeTodayWater() {
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         observeWaterIntakeUseCase(todayStr).onEach { ml ->
@@ -76,6 +78,7 @@ class DiaryViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Ajoute ou retire une quantité d'eau (ml) pour aujourd'hui. */
     fun addWaterMl(deltaMl: Int) {
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         viewModelScope.launch {
@@ -83,6 +86,7 @@ class DiaryViewModel @Inject constructor(
         }
     }
 
+    /** Charge un repas existant dans l'état pour le formulaire de modification. */
     fun loadMealForEdit(mealId: Long?) {
         if (mealId == null || mealId <= 0L) {
             _state.value = _state.value.copy(editingMeal = null)
@@ -207,6 +211,7 @@ class DiaryViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Observe le résumé nutritionnel et les conseils d'une date (annule les collectes précédentes). */
     private fun observeDailyData(date: String) {
         summaryJob?.cancel()
         // 1. Observation du résumé nutritionnel (repas + objectifs)
@@ -245,6 +250,7 @@ class DiaryViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Observe la série de jours consécutifs (streak) et les 7 pastilles de la semaine. */
     private fun observeWeeklyStats() {
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 

@@ -36,6 +36,7 @@ class ProgressViewModel @Inject constructor(
         loadHistory()
     }
 
+    /** Observe les statistiques des 7 derniers jours (moyenne, streak, BMR/TDEE). */
     fun loadWeeklyStats() {
         getWeeklyStatsUseCase().onEach { result ->
             when (result) {
@@ -62,6 +63,7 @@ class ProgressViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Observe l'historique complet des repas classé chronologiquement. */
     fun loadHistory() {
         getHistoryUseCase().onEach { result ->
             when (result) {
@@ -83,6 +85,7 @@ class ProgressViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Supprime un repas depuis l'historique et propage les erreurs éventuelles. */
     fun deleteMeal(mealId: Long) {
         deleteMealEntryUseCase(mealId).onEach { result ->
             if (result is Resource.Error) {
@@ -91,6 +94,7 @@ class ProgressViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Déclenche la génération du rapport PDF (Jour ou Semaine) via le Use Case. */
     fun exportPdfReport(period: ReportPeriod) {
         generateNutritionPdfReportUseCase(period).onEach { result ->
             when (result) {
@@ -118,6 +122,7 @@ class ProgressViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Réinitialise l'URI du PDF exporté après ouverture du partage Android. */
     fun clearExportedPdf() {
         _state.value = _state.value.copy(exportedPdfUri = null)
     }

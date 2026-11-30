@@ -18,6 +18,7 @@ class SearchProductsUseCase @Inject constructor(
     private val calculateHealthScoreUseCase: CalculateHealthScoreUseCase
 ) {
 
+    /** Recherche les produits par mot-clé (>= 2 car.) et calcule leur HealthScore. */
     operator fun invoke(query: String): Flow<Resource<List<Product>>> = flow {
         if (query.trim().length < 2) {
             emit(Resource.Success(emptyList()))

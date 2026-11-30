@@ -10,6 +10,7 @@ class DeleteScanHistoryItemUseCase @Inject constructor(
     private val repository: ProductRepository
 ) {
 
+    /** Supprime un produit de l'historique des scans et du cache RAM. */
     suspend operator fun invoke(barcode: String) {
         repository.deleteScanHistoryItem(barcode)
     }

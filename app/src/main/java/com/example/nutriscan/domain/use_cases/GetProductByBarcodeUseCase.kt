@@ -22,6 +22,7 @@ class GetProductByBarcodeUseCase @Inject constructor(
     private val calculateHealthScoreUseCase: CalculateHealthScoreUseCase
 ) {
 
+    /** Lit le cache RAM/Room puis rafraîchit sur Open Food Facts (avec repli hors-ligne). */
     operator fun invoke(barcode: String): Flow<Resource<Product>> = flow {
         emit(Resource.Loading())
 

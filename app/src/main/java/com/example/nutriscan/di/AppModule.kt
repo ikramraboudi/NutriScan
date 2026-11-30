@@ -46,6 +46,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
+    /** Fournit le client OkHttp configuré avec User-Agent, logs et timeouts de 30s. */
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
@@ -64,6 +65,7 @@ object AppModule {
             .build()
     }
 
+    /** Fournit l'API Retrofit Open Food Facts. */
     @Provides
     @Singleton
     fun provideOpenFoodFactsApi(okHttpClient: OkHttpClient): OpenFoodFactsApi {
@@ -75,6 +77,7 @@ object AppModule {
             .create(OpenFoodFactsApi::class.java)
     }
 
+    /** Fournit l'API Retrofit de vision IA Google Gemini. */
     @Provides
     @Singleton
     fun provideFoodRecognitionApi(okHttpClient: OkHttpClient): FoodRecognitionApi {
@@ -86,6 +89,7 @@ object AppModule {
             .create(FoodRecognitionApi::class.java)
     }
 
+    /** Fournit le repository des produits (stratégie offline-first). */
     @Provides
     @Singleton
     fun provideProductRepository(
@@ -97,6 +101,7 @@ object AppModule {
         return ProductRepositoryImpl(api, productDao, memoryCache, sessionDao)
     }
 
+    /** Fournit le repository du journal des repas. */
     @Provides
     @Singleton
     fun provideMealRepository(
@@ -106,6 +111,7 @@ object AppModule {
         return MealRepositoryImpl(mealEntryDao, sessionDao)
     }
 
+    /** Fournit le repository des objectifs nutritionnels. */
     @Provides
     @Singleton
     fun provideGoalRepository(
@@ -115,6 +121,7 @@ object AppModule {
         return GoalRepositoryImpl(nutritionGoalDao, sessionDao)
     }
 
+    /** Fournit le repository d'analyse photo de repas par IA. */
     @Provides
     @Singleton
     fun provideFoodAnalysisRepository(
@@ -123,6 +130,7 @@ object AppModule {
         return FoodAnalysisRepositoryImpl(api)
     }
 
+    /** Fournit le repository de suivi quotidien d'hydratation. */
     @Provides
     @Singleton
     fun provideHydrationRepository(
@@ -132,6 +140,7 @@ object AppModule {
         return HydrationRepositoryImpl(hydrationDao, sessionDao)
     }
 
+    /** Fournit le repository du profil (langue et photo d'avatar). */
     @Provides
     @Singleton
     fun provideProfileRepository(
@@ -143,6 +152,7 @@ object AppModule {
         return ProfileRepositoryImpl(nutritionGoalDao, userDao, sessionDao, app)
     }
 
+    /** Fournit le repository d'authentification locale et de session. */
     @Provides
     @Singleton
     fun provideAuthRepository(
@@ -153,6 +163,7 @@ object AppModule {
         return AuthRepositoryImpl(userDao, sessionDao, nutritionGoalDao)
     }
 
+    /** Fournit le repository de génération et partage des rapports PDF. */
     @Provides
     @Singleton
     fun provideReportExportRepository(

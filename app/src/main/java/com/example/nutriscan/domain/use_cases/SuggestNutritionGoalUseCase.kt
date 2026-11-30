@@ -14,6 +14,7 @@ import kotlin.math.roundToInt
  */
 class SuggestNutritionGoalUseCase @Inject constructor() {
 
+    /** Calcule calories cibles (BMR -> TDEE -> objectif) et répartition P/L/G. */
     operator fun invoke(
         weightKg: Double,
         heightCm: Double,
@@ -68,11 +69,13 @@ class SuggestNutritionGoalUseCase @Inject constructor() {
     }
 
     companion object {
+        /** Calcule le métabolisme de base selon la formule de Mifflin-St Jeor. */
         fun calculateBmr(weightKg: Double, heightCm: Double, age: Int, gender: String): Double {
             val isMale = gender.equals("MALE", ignoreCase = true) || gender.equals("Homme", ignoreCase = true)
             return (10 * weightKg) + (6.25 * heightCm) - (5 * age) + (if (isMale) 5 else -161)
         }
 
+        /** Normalise le code de niveau d'activité (FR/EN -> code canonique). */
         fun normalizeActivityLevel(activityLevel: String): String {
             return when (activityLevel.trim().uppercase()) {
                 "SEDENTARY", "SÉDENTAIRE" -> "SEDENTARY"
@@ -84,6 +87,7 @@ class SuggestNutritionGoalUseCase @Inject constructor() {
             }
         }
 
+        /** Retourne le facteur multiplicateur d'activité physique (1.2 à 1.9). */
         fun activityMultiplier(activityLevel: String): Double {
             return when (normalizeActivityLevel(activityLevel)) {
                 "SEDENTARY" -> 1.2

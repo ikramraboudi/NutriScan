@@ -20,6 +20,7 @@ import com.example.nutriscan.R
  */
 class MealReminderReceiver : BroadcastReceiver() {
 
+    /** Affiche la notification de rappel si la permission est accordée. */
     override fun onReceive(context: Context, intent: Intent) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
@@ -58,6 +59,7 @@ class MealReminderReceiver : BroadcastReceiver() {
         NotificationManagerCompat.from(context).notify(notificationId, notification)
     }
 
+    /** Crée le canal de notification sous Android 8+ s'il n'existe pas encore. */
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

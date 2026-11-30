@@ -21,14 +21,17 @@ class NetworkConnectivityObserver(context: Context) {
 
     val isOnline: Flow<Boolean> = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
+            // Signale le retour de la connexion internet
             override fun onAvailable(network: Network) {
                 trySend(true)
             }
 
+            // Signale la perte de la connexion internet
             override fun onLost(network: Network) {
                 trySend(false)
             }
 
+            // Signale qu'aucun réseau utilisable n'est disponible
             override fun onUnavailable() {
                 trySend(false)
             }
@@ -57,6 +60,7 @@ class NetworkConnectivityObserver(context: Context) {
         }
     }.distinctUntilChanged()
 
+    /** Vérifie de façon synchrone si le réseau actif dispose d'un accès Internet. */
     private fun checkCurrentConnectivity(): Boolean {
         val activeNetwork = connectivityManager.activeNetwork ?: return false
         val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false

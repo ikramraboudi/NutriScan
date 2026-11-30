@@ -142,6 +142,7 @@ fun HistoryScreen(
     }
 }
 
+/** Formate une date YYYY-MM-DD en entête de groupe lisible (ou "Aujourd'hui"). */
 private fun formatDateHeader(dateStr: String, todayLabel: String): String {
     return try {
         val sdfInput = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())

@@ -10,6 +10,7 @@ import javax.inject.Inject
  */
 class MatchAllergensUseCase @Inject constructor() {
 
+    /** Retourne la liste des allergies utilisateur détectées dans les tags ou ingrédients du produit. */
     operator fun invoke(product: Product?, allergies: List<String>): List<String> {
         if (product == null || allergies.isEmpty()) return emptyList()
 
@@ -36,6 +37,7 @@ class MatchAllergensUseCase @Inject constructor() {
         }
     }
 
+    /** Associe à chaque allergie FR ses synonymes bilingues FR/EN Open Food Facts. */
     private fun synonymsForAllergy(allergy: String): List<String> {
         val norm = normalizeText(allergy)
         return when {
@@ -75,6 +77,7 @@ class MatchAllergensUseCase @Inject constructor() {
         }
     }
 
+    /** Supprime accents et ligatures (œ/æ) pour comparer de façon fiable. */
     private fun normalizeText(input: String): String {
         val replacedLigatures = input
             .replace("œ", "oe")

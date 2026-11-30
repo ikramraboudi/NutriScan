@@ -14,6 +14,7 @@ object MealReminderScheduler {
     private const val LUNCH_REQUEST_CODE = 1001
     private const val DINNER_REQUEST_CODE = 1002
 
+    /** Planifie les deux rappels quotidiens (déjeuner 12h30 et dîner 19h30). */
     fun scheduleDailyReminders(context: Context) {
         scheduleReminder(
             context = context,
@@ -33,6 +34,7 @@ object MealReminderScheduler {
         )
     }
 
+    /** Annule tous les rappels de repas programmés. */
     fun cancelDailyReminders(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         listOf(LUNCH_REQUEST_CODE, DINNER_REQUEST_CODE).forEach { code ->
@@ -47,6 +49,7 @@ object MealReminderScheduler {
         }
     }
 
+    /** Configure une alarme quotidienne répétitive via AlarmManager pour une heure donnée. */
     private fun scheduleReminder(
         context: Context,
         requestCode: Int,

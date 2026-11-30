@@ -37,6 +37,7 @@ class AuthViewModel @Inject constructor(
         observeLanguage()
     }
 
+    /** Écoute la session active dans Room pour basculer entre Auth et App principale. */
     private fun observeSession() {
         getCurrentUserUseCase().onEach { result ->
             when (result) {
@@ -57,6 +58,7 @@ class AuthViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Synchronise le code langue courant avant même la connexion. */
     private fun observeLanguage() {
         observeLanguageUseCase().onEach { result ->
             if (result is Resource.Success) {
@@ -65,35 +67,43 @@ class AuthViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Change la langue sélectionnée depuis l'écran de connexion. */
     fun selectLanguage(languageCode: String) {
         _state.value = _state.value.copy(languageCode = languageCode)
         setLanguageUseCase(languageCode).launchIn(viewModelScope)
     }
 
+    /** Met à jour le champ identifiant (pseudo ou email) et efface l'erreur. */
     fun onIdentifierChange(value: String) {
         _state.value = _state.value.copy(identifier = value, errorCode = null)
     }
 
+    /** Met à jour le nom complet saisi à l'inscription. */
     fun onFullNameChange(value: String) {
         _state.value = _state.value.copy(fullName = value, errorCode = null)
     }
 
+    /** Met à jour le pseudo saisi à l'inscription. */
     fun onUsernameChange(value: String) {
         _state.value = _state.value.copy(username = value, errorCode = null)
     }
 
+    /** Met à jour l'email saisi à l'inscription. */
     fun onEmailChange(value: String) {
         _state.value = _state.value.copy(email = value, errorCode = null)
     }
 
+    /** Met à jour le champ mot de passe et efface l'erreur. */
     fun onPasswordChange(value: String) {
         _state.value = _state.value.copy(password = value, errorCode = null)
     }
 
+    /** Met à jour la confirmation de mot de passe. */
     fun onConfirmPasswordChange(value: String) {
         _state.value = _state.value.copy(confirmPassword = value, errorCode = null)
     }
 
+    /** Réinitialise les mots de passe saisis et les erreurs lors d'un changement d'écran. */
     fun clearFormErrors() {
         _state.value = _state.value.copy(
             password = "",
@@ -102,6 +112,7 @@ class AuthViewModel @Inject constructor(
         )
     }
 
+    /** Lance la connexion utilisateur via LoginUserUseCase. */
     fun login() {
         val current = _state.value
         loginUserUseCase(
@@ -131,6 +142,7 @@ class AuthViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Lance l'inscription d'un nouveau compte isolé via RegisterUserUseCase. */
     fun register() {
         val current = _state.value
         registerUserUseCase(
@@ -163,6 +175,7 @@ class AuthViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Déconnecte le compte courant sans effacer ses données locales. */
     fun logout() {
         logoutUseCase().onEach { result ->
             if (result is Resource.Success) {

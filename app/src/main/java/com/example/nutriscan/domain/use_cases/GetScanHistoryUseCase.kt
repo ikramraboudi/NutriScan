@@ -16,6 +16,7 @@ class GetScanHistoryUseCase @Inject constructor(
     private val calculateHealthScoreUseCase: CalculateHealthScoreUseCase
 ) {
 
+    /** Observe l'historique des produits scannés enrichis de leur score santé. */
     operator fun invoke(): Flow<Resource<List<Product>>> = flow {
         emit(Resource.Loading())
         try {

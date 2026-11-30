@@ -14,6 +14,7 @@ import com.example.nutriscan.domain.models.Product
  * Garantit l'absence d'import de DTOs dans la couche domain.
  */
 
+/** Convertit ProductData en modèle métier Product avec son score santé optionnel. */
 fun ProductData.toProduct(healthScore: HealthScore? = null): Product {
     return Product(
         barcode = barcode,
@@ -42,6 +43,7 @@ fun ProductData.toProduct(healthScore: HealthScore? = null): Product {
     )
 }
 
+/** Convertit MealEntryData vers le modèle métier MealEntry. */
 fun MealEntryData.toMealEntry(): MealEntry {
     return MealEntry(
         id = id,
@@ -59,6 +61,7 @@ fun MealEntryData.toMealEntry(): MealEntry {
     )
 }
 
+/** Convertit le modèle métier MealEntry vers MealEntryData. */
 fun MealEntry.toMealEntryData(): MealEntryData {
     return MealEntryData(
         id = id,
@@ -76,6 +79,7 @@ fun MealEntry.toMealEntryData(): MealEntryData {
     )
 }
 
+/** Convertit NutritionGoalData vers le modèle métier NutritionGoal. */
 fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
     return NutritionGoal(
         id = id,
@@ -98,6 +102,7 @@ fun NutritionGoalData.toNutritionGoal(): NutritionGoal {
     )
 }
 
+/** Convertit le modèle métier NutritionGoal vers NutritionGoalData. */
 fun NutritionGoal.toNutritionGoalData(): NutritionGoalData {
     return NutritionGoalData(
         id = id,
@@ -120,6 +125,7 @@ fun NutritionGoal.toNutritionGoalData(): NutritionGoalData {
     )
 }
 
+/** Convertit DetectedFoodData (IA) vers le modèle métier DetectedFood. */
 fun DetectedFoodData.toDetectedFood(): DetectedFood {
     return DetectedFood(
         name = name,

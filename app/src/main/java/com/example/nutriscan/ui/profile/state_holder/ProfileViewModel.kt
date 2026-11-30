@@ -43,6 +43,7 @@ class ProfileViewModel @Inject constructor(
         observeProfilePhoto()
     }
 
+    /** Observe l'URI locale de la photo de profil active. */
     private fun observeProfilePhoto() {
         observeProfilePhotoUseCase().onEach { result ->
             if (result is Resource.Success) {
@@ -54,6 +55,7 @@ class ProfileViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Compresse, copie et enregistre une nouvelle photo de profil. */
     fun updateProfilePhoto(sourceUriString: String?) {
         updateProfilePhotoUseCase(sourceUriString).onEach { result ->
             when (result) {
@@ -78,10 +80,12 @@ class ProfileViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Supprime la photo de profil actuelle pour revenir aux initiales. */
     fun removeProfilePhoto() {
         updateProfilePhoto(null)
     }
 
+    /** Observe la langue sélectionnée pour le profil actif. */
     private fun observeLanguage() {
         observeLanguageUseCase().onEach { result ->
             if (result is Resource.Success) {
@@ -91,6 +95,7 @@ class ProfileViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Sauvegarde la nouvelle langue choisie dans Room. */
     fun selectLanguage(languageCode: String) {
         _state.value = _state.value.copy(languageCode = languageCode)
         setLanguageUseCase(languageCode).onEach { result ->
@@ -100,6 +105,7 @@ class ProfileViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Charge les objectifs nutritionnels et les données biométriques dans l'état. */
     fun loadGoal() {
         getNutritionGoalUseCase().onEach { result ->
             when (result) {
@@ -139,50 +145,62 @@ class ProfileViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Met à jour le nom affiché dans le formulaire. */
     fun updateUserName(name: String) {
         _state.value = _state.value.copy(userName = name)
     }
 
+    /** Met à jour le poids (kg) saisi dans le formulaire. */
     fun updateWeight(weight: String) {
         _state.value = _state.value.copy(weightKg = weight)
     }
 
+    /** Met à jour la taille (cm) saisie dans le formulaire. */
     fun updateHeight(height: String) {
         _state.value = _state.value.copy(heightCm = height)
     }
 
+    /** Met à jour l'âge saisi dans le formulaire. */
     fun updateAge(age: String) {
         _state.value = _state.value.copy(age = age)
     }
 
+    /** Définit le sexe biologique ("MALE" / "FEMALE") pour BMR. */
     fun updateGender(gender: String) {
         _state.value = _state.value.copy(gender = gender)
     }
 
+    /** Met à jour le niveau d'activité physique. */
     fun updateActivityLevel(level: String) {
         _state.value = _state.value.copy(activityLevel = level)
     }
 
+    /** Met à jour l'objectif pondéral (LOSE, MAINTAIN, GAIN). */
     fun updateGoalType(type: String) {
         _state.value = _state.value.copy(goalType = type)
     }
 
+    /** Met à jour manuellement l'objectif calorique journalier. */
     fun updateCalories(calories: String) {
         _state.value = _state.value.copy(dailyCalories = calories)
     }
 
+    /** Met à jour manuellement l'objectif de protéines (g). */
     fun updateProteins(proteins: String) {
         _state.value = _state.value.copy(dailyProteins = proteins)
     }
 
+    /** Met à jour manuellement l'objectif de glucides (g). */
     fun updateCarbs(carbs: String) {
         _state.value = _state.value.copy(dailyCarbs = carbs)
     }
 
+    /** Met à jour manuellement l'objectif de lipides (g). */
     fun updateFat(fat: String) {
         _state.value = _state.value.copy(dailyFat = fat)
     }
 
+    /** Ajoute ou retire un allergène surveillé de la liste du profil. */
     fun toggleAllergy(allergy: String) {
         val current = _state.value.allergies.toMutableList()
         if (current.contains(allergy)) {
@@ -193,6 +211,7 @@ class ProfileViewModel @Inject constructor(
         _state.value = _state.value.copy(allergies = current)
     }
 
+    /** Active ou désactive les rappels de repas et persiste immédiatement. */
     fun toggleNotifications(enabled: Boolean) {
         val baseGoal = _state.value.goal ?: buildGoalFromState()
         val updatedGoal = baseGoal.copy(notificationsEnabled = enabled)
@@ -203,6 +222,7 @@ class ProfileViewModel @Inject constructor(
         persistPreferences(updatedGoal)
     }
 
+    /** Bascule le thème sombre et persiste immédiatement la préférence. */
     fun toggleDarkMode(enabled: Boolean) {
         val baseGoal = _state.value.goal ?: buildGoalFromState()
         val updatedGoal = baseGoal.copy(darkModeEnabled = enabled)
@@ -213,6 +233,7 @@ class ProfileViewModel @Inject constructor(
         persistPreferences(updatedGoal)
     }
 
+    /** Enregistre les préférences modifiées en arrière-plan via SaveNutritionGoalUseCase. */
     private fun persistPreferences(goalToSave: NutritionGoal) {
         saveNutritionGoalUseCase(goalToSave).onEach { result ->
             if (result is Resource.Error) {
@@ -221,6 +242,7 @@ class ProfileViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** Construit un objet NutritionGoal à partir des champs actuels de ProfileState. */
     private fun buildGoalFromState(): NutritionGoal {
         return NutritionGoal(
             id = 1,

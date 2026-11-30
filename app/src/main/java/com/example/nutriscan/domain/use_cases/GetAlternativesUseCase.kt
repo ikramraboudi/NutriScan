@@ -19,6 +19,7 @@ class GetAlternativesUseCase @Inject constructor(
     private val calculateHealthScoreUseCase: CalculateHealthScoreUseCase
 ) {
 
+    /** Cherche des alternatives mieux notées dans la même catégorie Open Food Facts. */
     operator fun invoke(
         category: String,
         currentNutriScore: String? = null,

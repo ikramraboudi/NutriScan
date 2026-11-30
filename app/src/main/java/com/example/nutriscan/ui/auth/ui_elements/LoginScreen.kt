@@ -258,6 +258,7 @@ fun LoginScreen(
     }
 }
 
+/** Carte rouge affichant un message d'erreur d'authentification localisé. */
 @Composable
 internal fun AuthErrorBanner(errorCode: String) {
     Card(
@@ -274,6 +275,7 @@ internal fun AuthErrorBanner(errorCode: String) {
     }
 }
 
+/** Traduit un AuthErrorCode métier vers la chaîne localisée correspondante. */
 @Composable
 internal fun localizedAuthError(errorCode: String): String {
     return when (errorCode) {

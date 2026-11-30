@@ -15,6 +15,7 @@ class AddMealEntryUseCase @Inject constructor(
     private val mealRepository: MealRepository
 ) {
 
+    /** Valide nom et grammage puis enregistre le repas via MealRepository. */
     operator fun invoke(entry: MealEntry): Flow<Resource<Long>> = flow {
         if (entry.foodName.isBlank()) {
             emit(Resource.Error("Le nom de l'aliment ne peut pas être vide"))

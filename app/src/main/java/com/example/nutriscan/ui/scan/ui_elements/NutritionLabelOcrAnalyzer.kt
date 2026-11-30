@@ -22,14 +22,17 @@ class NutritionLabelOcrAnalyzer(
     @Volatile
     private var isScanning = true
 
+    /** Suspend la lecture OCR le temps de valider le dialogue de résultat. */
     fun pauseScanning() {
         isScanning = false
     }
 
+    /** Relance la reconnaissance de texte OCR sur le flux caméra. */
     fun resumeScanning() {
         isScanning = true
     }
 
+    /** Extrait le texte de la frame via ML Kit et déclenche le parsing nutritionnel. */
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(imageProxy: ImageProxy) {
         val mediaImage = imageProxy.image
@@ -205,6 +208,7 @@ class NutritionLabelOcrAnalyzer(
             return 0
         }
 
+        /** Extrait la valeur numérique de la colonne ciblée (en ignorant les "%"). */
         private fun extractValueForColumn(text: String, keywordRegex: Regex, columnIndex: Int): Double? {
             val linePattern = Regex("""${keywordRegex.pattern}([^\n]*)""", RegexOption.IGNORE_CASE)
             val lineMatch = linePattern.find(text) ?: return null

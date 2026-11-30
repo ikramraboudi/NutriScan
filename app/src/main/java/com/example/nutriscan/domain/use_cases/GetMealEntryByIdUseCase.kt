@@ -11,6 +11,7 @@ import javax.inject.Inject
 class GetMealEntryByIdUseCase @Inject constructor(
     private val mealRepository: MealRepository
 ) {
+    /** Retourne un repas précis par ID pour pré-remplir le formulaire d'édition. */
     suspend operator fun invoke(id: Long): MealEntry? {
         return mealRepository.getEntryById(id)?.toMealEntry()
     }

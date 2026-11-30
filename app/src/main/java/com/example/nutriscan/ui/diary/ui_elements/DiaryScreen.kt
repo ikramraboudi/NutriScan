@@ -431,6 +431,7 @@ fun DiaryScreen(
     }
 }
 
+/** Carte d'un moment de la journée (Matin, Midi, Soir, Collation) listant ses repas. */
 @Composable
 private fun MealSection(
     title: String,
@@ -559,6 +560,7 @@ private fun MealSection(
     }
 }
 
+/** Petite capsule de macronutriment (P, G ou L) avec barre de progression dans le journal. */
 @Composable
 private fun DiaryMacroPill(
     name: String,

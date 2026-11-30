@@ -12,6 +12,7 @@ import javax.inject.Inject
 class UpdateProfilePhotoUseCase @Inject constructor(
     private val profileRepository: ProfileRepository
 ) {
+    /** Copie localement la nouvelle photo de profil ou supprime l'existante si null. */
     operator fun invoke(sourceUriString: String?): Flow<Resource<String?>> = flow {
         emit(Resource.Loading())
         try {

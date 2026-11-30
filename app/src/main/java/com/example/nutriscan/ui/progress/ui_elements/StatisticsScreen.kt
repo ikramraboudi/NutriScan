@@ -448,6 +448,7 @@ fun StatisticsScreen(
     }
 }
 
+/** Carte KPI compacte affichant une valeur clé (moyenne, objectif, série). */
 @Composable
 private fun MetricCard(
     title: String,
@@ -497,6 +498,7 @@ private fun MetricCard(
     }
 }
 
+/** Graphique à barres sur 7 jours avec ligne cible en pointillés et couleurs de statut. */
 @Composable
 private fun CalorieBarChart(days: List<DayStat>, goalCalories: Int) {
     val maxDayCalories = (days.maxOfOrNull { it.calories } ?: 0.0).toFloat()
@@ -635,6 +637,7 @@ private fun CalorieBarChart(days: List<DayStat>, goalCalories: Int) {
     }
 }
 
+/** Carte d'activité physique affichant BMR, TDEE, dépense active, courbe et conseil. */
 @Composable
 private fun ActivityStatsCard(stats: WeeklyStats) {
     val activityCode = stats.activityLevelCode.uppercase()
@@ -757,6 +760,7 @@ private fun ActivityStatsCard(stats: WeeklyStats) {
     }
 }
 
+/** Pastille affichant une métrique d'activité (Actif, TDEE ou BMR). */
 @Composable
 private fun ActivityMetricPill(
     label: String,
@@ -789,6 +793,7 @@ private fun ActivityMetricPill(
     }
 }
 
+/** Courbe cubique de Bézier colorée situant le niveau d'activité (compatible RTL). */
 @Composable
 private fun ActivityLevelCurve(
     targetProgress: Float,
@@ -820,11 +825,13 @@ private fun ActivityLevelCurve(
             val bottomY = h - 12.dp.toPx()
             val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
 
+            // Convertit un ratio 0..1 en coordonnée X (inversée en RTL)
             fun mapX(t: Float): Float {
                 val ltrX = padX + (w - 2f * padX) * t
                 return if (isRtl) w - ltrX else ltrX
             }
 
+            // Évalue le point (x, y) sur la courbe cubique de Bézier pour t dans [0, 1]
             fun bezierPoint(t: Float): Offset {
                 val u = 1f - t
                 val x0 = mapX(0f)
@@ -939,6 +946,7 @@ private fun ActivityLevelCurve(
     }
 }
 
+/** Traduit le code conseil d'activité physique vers sa ressource localisée. */
 @Composable
 private fun localizedActivityAdvice(adviceType: ActivityAdviceType): String {
     return when (adviceType) {

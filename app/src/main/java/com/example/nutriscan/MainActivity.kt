@@ -20,6 +20,7 @@ import java.util.Locale
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    // Point d'entrée UI : configure edge-to-edge, thème, locale (FR/EN/AR) et sens LTR/RTL
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

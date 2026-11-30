@@ -10,11 +10,13 @@ import com.google.gson.reflect.TypeToken
 class Converters {
     private val gson = Gson()
 
+    /** Convertit une liste de chaînes en tableau JSON pour stockage Room. */
     @TypeConverter
     fun fromStringList(value: List<String>?): String {
         return gson.toJson(value ?: emptyList<String>())
     }
 
+    /** Reconstruit une liste de chaînes depuis son JSON stocké dans Room. */
     @TypeConverter
     fun toStringList(value: String?): List<String> {
         if (value.isNullOrBlank()) return emptyList()
