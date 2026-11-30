@@ -63,7 +63,11 @@ class MealReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+        } catch (_: SecurityException) {
+            // Permission refusée par l'utilisateur
+        }
     }
 
     /** Crée le canal de notification sous Android 8+ s'il n'existe pas encore. */
