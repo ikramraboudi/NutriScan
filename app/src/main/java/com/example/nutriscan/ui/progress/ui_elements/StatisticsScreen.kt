@@ -82,6 +82,7 @@ import com.example.nutriscan.domain.models.DayStat
 import com.example.nutriscan.domain.models.ReportPeriod
 import com.example.nutriscan.domain.models.WeeklyStats
 import com.example.nutriscan.ui.components.HatchedMacroPill
+import com.example.nutriscan.ui.components.StatisticsSkeleton
 import com.example.nutriscan.ui.components.localizedActivityLabel
 import com.example.nutriscan.ui.components.shortDayAbbreviation
 import com.example.nutriscan.ui.theme.AlertRed
@@ -142,6 +143,10 @@ fun StatisticsScreen(
             )
         }
     ) { innerPadding ->
+        if (state.isLoading && stats == null) {
+            StatisticsSkeleton(modifier = Modifier.padding(innerPadding))
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()

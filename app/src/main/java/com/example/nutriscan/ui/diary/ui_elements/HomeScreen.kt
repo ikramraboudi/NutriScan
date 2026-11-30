@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.ui.components.CalorieRing
+import com.example.nutriscan.ui.components.HomeDashboardSkeleton
 import com.example.nutriscan.ui.components.MacroBar
 import com.example.nutriscan.ui.components.MealCard
 import com.example.nutriscan.ui.components.NutritionAdviceCard
@@ -90,6 +91,10 @@ fun HomeScreen(
     onEditMeal: ((MealEntry) -> Unit)? = null
 ) {
     val summary = state.dailySummary
+    if (state.isLoading && summary == null) {
+        HomeDashboardSkeleton(modifier = modifier)
+        return
+    }
     val scrollState = rememberScrollState()
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 

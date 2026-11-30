@@ -59,6 +59,7 @@ import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.MealEntry
 import com.example.nutriscan.domain.models.MealType
 import com.example.nutriscan.ui.components.DiaryBalanceCard
+import com.example.nutriscan.ui.components.DiarySkeleton
 import com.example.nutriscan.ui.components.MealCard
 import com.example.nutriscan.ui.components.NutritionAdviceCard
 import com.example.nutriscan.ui.diary.state_holder.DiaryState
@@ -153,6 +154,10 @@ fun DiaryScreen(
             }
         }
     ) { innerPadding ->
+        if (state.isLoading && summary == null) {
+            DiarySkeleton(modifier = Modifier.padding(innerPadding))
+            return@Scaffold
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

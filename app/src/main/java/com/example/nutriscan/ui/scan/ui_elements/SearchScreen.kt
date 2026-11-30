@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -56,6 +55,7 @@ import com.example.nutriscan.R
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.ProductCard
+import com.example.nutriscan.ui.components.ProductCardSkeleton
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import kotlinx.coroutines.delay
 
@@ -225,11 +225,13 @@ fun SearchScreen(
             ) {
                 when {
                     state.isSearching -> {
-                        Box(
+                        LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            CircularProgressIndicator(color = PrimaryGreen)
+                            items(5) {
+                                ProductCardSkeleton()
+                            }
                         }
                     }
                     state.error != null -> {

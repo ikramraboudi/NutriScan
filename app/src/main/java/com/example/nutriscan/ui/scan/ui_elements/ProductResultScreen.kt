@@ -79,8 +79,8 @@ import com.example.nutriscan.ui.components.AllergenSurveillanceCard
 import com.example.nutriscan.ui.components.ErrorView
 import com.example.nutriscan.ui.components.FullNutriScoreBanner
 import com.example.nutriscan.ui.components.HealthScoreGauge
-import com.example.nutriscan.ui.components.LoadingView
 import com.example.nutriscan.ui.components.ProductCard
+import com.example.nutriscan.ui.components.ProductDetailSkeleton
 import com.example.nutriscan.ui.components.localizedAllergyLabel
 import com.example.nutriscan.ui.theme.AlertRed
 import com.example.nutriscan.ui.theme.AlertRedDarkBorder
@@ -177,7 +177,7 @@ fun ProductResultScreen(
         ) {
             when {
                 state.isLoading -> {
-                    LoadingView(message = "Analyse nutritionnelle du produit...")
+                    ProductDetailSkeleton()
                 }
                 state.error != null && state.product == null -> {
                     ErrorView(

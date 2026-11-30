@@ -30,6 +30,7 @@ import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.Product
 import com.example.nutriscan.ui.components.EmptyView
 import com.example.nutriscan.ui.components.ProductCard
+import com.example.nutriscan.ui.components.ProductCardSkeleton
 import com.example.nutriscan.ui.theme.AlertRed
 
 /**
@@ -44,7 +45,8 @@ fun ScanHistoryScreen(
     onDeleteItem: (String) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    allergenAlertsByBarcode: Map<String, List<String>> = emptyMap()
+    allergenAlertsByBarcode: Map<String, List<String>> = emptyMap(),
+    isLoading: Boolean = false
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -70,6 +72,21 @@ fun ScanHistoryScreen(
             )
         }
     ) { innerPadding ->
+        if (isLoading && products.isEmpty()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(5) {
+                    ProductCardSkeleton()
+                }
+            }
+            return@Scaffold
+        }
+
         if (products.isEmpty()) {
             EmptyView(
                 title = stringResource(R.string.scanned_products_empty_title),

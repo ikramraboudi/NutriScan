@@ -231,7 +231,8 @@ fun NutriScanNavHost(
                     },
                     onDeleteItem = viewModel::deleteScanHistoryItem,
                     onNavigateBack = { navController.popBackStack() },
-                    allergenAlertsByBarcode = viewModel.state.value.historyAllergenAlertsByBarcode
+                    allergenAlertsByBarcode = viewModel.state.value.historyAllergenAlertsByBarcode,
+                    isLoading = viewModel.state.value.isLoading
                 )
             }
 
