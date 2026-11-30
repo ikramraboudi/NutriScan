@@ -63,6 +63,13 @@ class AuthRepositoryImplTest {
         override suspend fun getUserById(userId: String): UserEntity? = users[userId]
 
         override fun observeUserById(userId: String): Flow<UserEntity?> = state.map { it[userId] }
+
+        override suspend fun updateAvatarUri(userId: String, avatarUri: String?) {
+            users[userId]?.let { existing ->
+                users[userId] = existing.copy(avatarUri = avatarUri)
+                state.value = users.toMap()
+            }
+        }
     }
 
     private class FakeSessionDao : SessionDao {

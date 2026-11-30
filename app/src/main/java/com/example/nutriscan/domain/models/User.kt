@@ -8,5 +8,6 @@ data class User(
     val fullName: String,
     val username: String,
     val email: String = "",
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    val avatarUri: String? = null
 )

@@ -10,7 +10,8 @@ data class UserData(
     val fullName: String,
     val username: String,
     val email: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val avatarUri: String? = null
 )
 
 fun UserData.toUser(): User {
@@ -19,6 +20,7 @@ fun UserData.toUser(): User {
         fullName = fullName,
         username = username,
         email = email,
-        createdAt = createdAt
+        createdAt = createdAt,
+        avatarUri = avatarUri
     )
 }

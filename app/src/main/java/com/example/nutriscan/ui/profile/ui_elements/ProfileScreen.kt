@@ -4,11 +4,14 @@ import com.example.nutriscan.ui.profile.state_holder.ProfileState
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Language
@@ -40,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -64,12 +69,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.example.nutriscan.R
 import com.example.nutriscan.common.MealReminderScheduler
 import com.example.nutriscan.domain.models.NutritionGoal
@@ -82,11 +91,12 @@ import com.example.nutriscan.ui.theme.MacroProtein
 import com.example.nutriscan.ui.theme.PrimaryDarkGreen
 import com.example.nutriscan.ui.theme.PrimaryGreen
 import com.example.nutriscan.ui.theme.PrimaryLightContainer
+import java.io.File
 import java.util.Locale
 
 /**
- * Écran de profil utilisateur affichant la fiche biométrique, les objectifs nutritionnels,
- * les allergènes surveillés et les paramètres de l'application.
+ * Écran de profil utilisateur affichant la fiche biométrique, la photo personnalisable,
+ * les objectifs nutritionnels, les allergènes surveillés et les paramètres de l'application.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -96,6 +106,8 @@ fun ProfileScreen(
     onToggleDarkMode: (Boolean) -> Unit,
     onSelectLanguage: (String) -> Unit,
     onNavigateToGoalEdit: () -> Unit,
+    onUpdateProfilePhoto: (String?) -> Unit = {},
+    onRemoveProfilePhoto: () -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -103,6 +115,15 @@ fun ProfileScreen(
     val goal = state.goal ?: NutritionGoal()
     val scrollState = rememberScrollState()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showPhotoOptionsDialog by remember { mutableStateOf(false) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            onUpdateProfilePhoto(uri.toString())
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -177,19 +198,92 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val avatarClickAction = {
+                            if (!state.avatarUri.isNullOrBlank()) {
+                                showPhotoOptionsDialog = true
+                            } else {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }
+                        }
+
                         Box(
                             modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(PrimaryLightContainer),
+                                .size(74.dp)
+                                .clickable(onClick = avatarClickAction),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = PrimaryDarkGreen,
-                                modifier = Modifier.size(36.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .clip(CircleShape)
+                                    .background(PrimaryLightContainer)
+                                    .border(2.dp, PrimaryGreen.copy(alpha = 0.45f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val localFile = state.avatarUri?.let { raw ->
+                                    runCatching { File(Uri.parse(raw).path ?: "") }.getOrNull()
+                                }
+                                when {
+                                    state.isUpdatingPhoto -> {
+                                        CircularProgressIndicator(
+                                            color = PrimaryGreen,
+                                            modifier = Modifier.size(26.dp),
+                                            strokeWidth = 2.5.dp
+                                        )
+                                    }
+                                    localFile != null && localFile.exists() -> {
+                                        AsyncImage(
+                                            model = ImageRequest.Builder(context)
+                                                .data(localFile)
+                                                .memoryCacheKey("avatar_${localFile.absolutePath}_${state.avatarVersion}")
+                                                .memoryCachePolicy(CachePolicy.DISABLED)
+                                                .diskCachePolicy(CachePolicy.DISABLED)
+                                                .crossfade(true)
+                                                .build(),
+                                            contentDescription = stringResource(R.string.profile_photo_edit),
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
+                                    else -> {
+                                        val initials = extractInitials(goal.userName)
+                                        if (initials.isNotBlank()) {
+                                            Text(
+                                                text = initials,
+                                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                                color = PrimaryDarkGreen
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Person,
+                                                contentDescription = null,
+                                                tint = PrimaryDarkGreen,
+                                                modifier = Modifier.size(36.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Badge appareil photo en bas à droite de l'avatar
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(PrimaryGreen)
+                                    .border(1.5.dp, Color.White, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CameraAlt,
+                                    contentDescription = stringResource(R.string.profile_photo_edit),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.width(16.dp))
@@ -484,6 +578,53 @@ fun ProfileScreen(
                 }
             }
         )
+    }
+
+    if (showPhotoOptionsDialog) {
+        AlertDialog(
+            onDismissRequest = { showPhotoOptionsDialog = false },
+            title = { Text(text = stringResource(R.string.profile_photo_edit)) },
+            text = { Text(text = stringResource(R.string.profile_photo_dialog_msg)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoOptionsDialog = false
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_photo_choose),
+                        color = PrimaryGreen,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoOptionsDialog = false
+                        onRemoveProfilePhoto()
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_photo_remove),
+                        color = AlertRed,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        )
+    }
+}
+
+private fun extractInitials(fullName: String): String {
+    val parts = fullName.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    return when {
+        parts.isEmpty() -> ""
+        parts.size == 1 -> parts.first().take(2).uppercase()
+        else -> "${parts.first().first()}${parts.last().first()}".uppercase()
     }
 }
 

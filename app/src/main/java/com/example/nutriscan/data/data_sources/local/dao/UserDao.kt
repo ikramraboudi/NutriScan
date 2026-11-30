@@ -27,4 +27,7 @@ interface UserDao {
 
     @Query("SELECT * FROM users WHERE userId = :userId LIMIT 1")
     fun observeUserById(userId: String): Flow<UserEntity?>
+
+    @Query("UPDATE users SET avatarUri = :avatarUri WHERE userId = :userId")
+    suspend fun updateAvatarUri(userId: String, avatarUri: String?)
 }

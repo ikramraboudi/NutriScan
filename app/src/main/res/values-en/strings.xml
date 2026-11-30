@@ -292,4 +292,8 @@
     <string name="splash_title_highlight">Smarter</string>
     <string name="splash_title_line3">Eating.</string>
     <string name="splash_get_started">Get Started</string>
+    <string name="profile_photo_edit">Profile photo</string>
+    <string name="profile_photo_choose">Choose photo</string>
+    <string name="profile_photo_remove">Remove photo</string>
+    <string name="profile_photo_dialog_msg">Personalize your avatar or revert to your initials.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.example.nutriscan.di
 
+import android.app.Application
 import com.example.nutriscan.common.Constants
 import com.example.nutriscan.data.data_sources.local.ProductMemoryCache
 import com.example.nutriscan.data.data_sources.local.dao.HydrationDao
@@ -133,9 +134,11 @@ object AppModule {
     @Singleton
     fun provideProfileRepository(
         nutritionGoalDao: NutritionGoalDao,
-        sessionDao: SessionDao
+        userDao: UserDao,
+        sessionDao: SessionDao,
+        app: Application
     ): ProfileRepository {
-        return ProfileRepositoryImpl(nutritionGoalDao, sessionDao)
+        return ProfileRepositoryImpl(nutritionGoalDao, userDao, sessionDao, app)
     }
 
     @Provides

@@ -15,7 +15,8 @@ data class UserEntity(
     val username: String,
     val email: String = "",
     val passwordHash: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val avatarUri: String? = null
 )
 
 fun UserEntity.toUserData(): UserData {
@@ -24,6 +25,7 @@ fun UserEntity.toUserData(): UserData {
         fullName = fullName,
         username = username,
         email = email,
-        createdAt = createdAt
+        createdAt = createdAt,
+        avatarUri = avatarUri
     )
 }

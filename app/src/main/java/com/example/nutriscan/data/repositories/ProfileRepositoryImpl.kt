@@ -1,22 +1,31 @@
 package com.example.nutriscan.data.repositories
 
+import android.app.Application
+import android.net.Uri
 import com.example.nutriscan.common.Constants
+import com.example.nutriscan.common.compressMealImageUri
 import com.example.nutriscan.data.data_sources.local.dao.NutritionGoalDao
 import com.example.nutriscan.data.data_sources.local.dao.SessionDao
+import com.example.nutriscan.data.data_sources.local.dao.UserDao
 import com.example.nutriscan.data.data_sources.local.dto.NutritionGoalEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import java.io.File
+import java.net.URI
 import javax.inject.Inject
 
 /**
- * Implémentation de ProfileRepository adossée à NutritionGoalDao (Room),
+ * Implémentation de ProfileRepository adossée à NutritionGoalDao & UserDao (Room),
  * isolée par utilisateur actif.
  */
 class ProfileRepositoryImpl @Inject constructor(
     private val nutritionGoalDao: NutritionGoalDao,
-    private val sessionDao: SessionDao
+    private val userDao: UserDao,
+    private val sessionDao: SessionDao,
+    private val application: Application
 ) : ProfileRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,7 +45,47 @@ class ProfileRepositoryImpl @Inject constructor(
         nutritionGoalDao.saveGoal(current.copy(languageCode = safeCode))
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeAvatarUri(): Flow<String?> {
+        return sessionDao.observeActiveUserId().flatMapLatest { activeUserId ->
+            if (activeUserId.isNullOrBlank()) {
+                flowOf(null)
+            } else {
+                userDao.observeUserById(activeUserId).map { it?.avatarUri }
+            }
+        }
+    }
+
+    override suspend fun updateProfilePhoto(sourceUriString: String?): String? {
+        val userId = sessionDao.getActiveUserId() ?: return null
+        val avatarsDir = File(application.filesDir, AVATARS_DIR).apply { mkdirs() }
+        val destFile = File(avatarsDir, "user_$userId.jpg")
+
+        if (sourceUriString.isNullOrBlank()) {
+            if (destFile.exists()) {
+                destFile.delete()
+            }
+            userDao.updateAvatarUri(userId, null)
+            return null
+        }
+
+        val bytes = if (sourceUriString.startsWith("file:", ignoreCase = true)) {
+            File(URI(sourceUriString)).readBytes()
+        } else {
+            val parsedUri = Uri.parse(sourceUriString)
+            compressMealImageUri(application, parsedUri, maxDimensionPx = 512, jpegQuality = 86)
+                ?: application.contentResolver.openInputStream(parsedUri)?.use { it.readBytes() }
+                ?: throw IllegalArgumentException("Impossible de lire la photo sélectionnée")
+        }
+
+        destFile.writeBytes(bytes)
+        val storedUri = destFile.toURI().toString()
+        userDao.updateAvatarUri(userId, storedUri)
+        return storedUri
+    }
+
     companion object {
+        private const val AVATARS_DIR = "avatars"
         private val SUPPORTED_LANGUAGES = setOf("fr", "ar", "en")
 
         fun normalizeLanguageCode(code: String?): String {

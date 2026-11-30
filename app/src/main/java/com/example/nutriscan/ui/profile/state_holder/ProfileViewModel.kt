@@ -9,9 +9,11 @@ import com.example.nutriscan.common.Resource
 import com.example.nutriscan.domain.models.NutritionGoal
 import com.example.nutriscan.domain.use_cases.GetNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.ObserveLanguageUseCase
+import com.example.nutriscan.domain.use_cases.ObserveProfilePhotoUseCase
 import com.example.nutriscan.domain.use_cases.SaveNutritionGoalUseCase
 import com.example.nutriscan.domain.use_cases.SetLanguageUseCase
 import com.example.nutriscan.domain.use_cases.SuggestNutritionGoalUseCase
+import com.example.nutriscan.domain.use_cases.UpdateProfilePhotoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -19,7 +21,7 @@ import javax.inject.Inject
 
 /**
  * ViewModel gérant le profil, le calcul scientifique des besoins caloriques (Mifflin-St Jeor),
- * les objectifs de macronutriments, la langue et la gestion des allergies alimentaires.
+ * les objectifs de macronutriments, la langue, la photo de profil et la gestion des allergies alimentaires.
  */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
@@ -27,7 +29,9 @@ class ProfileViewModel @Inject constructor(
     private val saveNutritionGoalUseCase: SaveNutritionGoalUseCase,
     private val suggestNutritionGoalUseCase: SuggestNutritionGoalUseCase,
     private val observeLanguageUseCase: ObserveLanguageUseCase,
-    private val setLanguageUseCase: SetLanguageUseCase
+    private val setLanguageUseCase: SetLanguageUseCase,
+    private val observeProfilePhotoUseCase: ObserveProfilePhotoUseCase,
+    private val updateProfilePhotoUseCase: UpdateProfilePhotoUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(ProfileState())
@@ -36,6 +40,46 @@ class ProfileViewModel @Inject constructor(
     init {
         loadGoal()
         observeLanguage()
+        observeProfilePhoto()
+    }
+
+    private fun observeProfilePhoto() {
+        observeProfilePhotoUseCase().onEach { result ->
+            if (result is Resource.Success) {
+                _state.value = _state.value.copy(
+                    avatarUri = result.data,
+                    avatarVersion = System.currentTimeMillis()
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun updateProfilePhoto(sourceUriString: String?) {
+        updateProfilePhotoUseCase(sourceUriString).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(isUpdatingPhoto = true)
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        isUpdatingPhoto = false,
+                        avatarUri = result.data,
+                        avatarVersion = System.currentTimeMillis(),
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isUpdatingPhoto = false,
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun removeProfilePhoto() {
+        updateProfilePhoto(null)
     }
 
     private fun observeLanguage() {

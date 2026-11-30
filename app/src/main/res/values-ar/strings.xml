@@ -292,4 +292,8 @@
     <string name="splash_title_highlight">تغذية</string>
     <string name="splash_title_line3">أذكى وأصح.</string>
     <string name="splash_get_started">ابدأ</string>
+    <string name="profile_photo_edit">صورة الملف الشخصي</string>
+    <string name="profile_photo_choose">اختيار صورة</string>
+    <string name="profile_photo_remove">حذف الصورة</string>
+    <string name="profile_photo_dialog_msg">خصّص صورتك الشخصية أو عد إلى الأحرف الأولى.</string>
 </resources>

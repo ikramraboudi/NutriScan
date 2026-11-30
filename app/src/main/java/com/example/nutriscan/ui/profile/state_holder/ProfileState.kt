@@ -23,6 +23,9 @@ data class ProfileState(
     val notificationsEnabled: Boolean = true,
     val darkModeEnabled: Boolean = false,
     val languageCode: String = "fr",
+    val avatarUri: String? = null,
+    val avatarVersion: Long = 0L,
+    val isUpdatingPhoto: Boolean = false,
     val isSaved: Boolean = false,
     val error: String? = null
 )
