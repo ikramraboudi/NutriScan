@@ -268,7 +268,9 @@ fun NutriScanNavHost(
                 val viewModel: ProgressViewModel = hiltViewModel(parentEntry)
                 StatisticsScreen(
                     state = viewModel.state.value,
-                    onNavigateToHistory = { navController.navigate(Screen.History.route) }
+                    onNavigateToHistory = { navController.navigate(Screen.History.route) },
+                    onExportPdf = viewModel::exportPdfReport,
+                    onClearExportedPdf = viewModel::clearExportedPdf
                 )
             }
 

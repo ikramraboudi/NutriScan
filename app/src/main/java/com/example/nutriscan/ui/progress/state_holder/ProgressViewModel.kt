@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutriscan.common.Resource
+import com.example.nutriscan.domain.models.ReportPeriod
 import com.example.nutriscan.domain.use_cases.DeleteMealEntryUseCase
+import com.example.nutriscan.domain.use_cases.GenerateNutritionPdfReportUseCase
 import com.example.nutriscan.domain.use_cases.GetHistoryUseCase
 import com.example.nutriscan.domain.use_cases.GetWeeklyStatsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,15 +16,16 @@ import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 
 /**
- * ViewModel responsable des métriques de progression, des graphiques hebdomadaires
- * et de l'historique complet des repas.
+ * ViewModel responsable des métriques de progression, des graphiques hebdomadaires,
+ * de l'export PDF et de l'historique complet des repas.
  * Conforme au pattern MVVM réactif de l'application de référence Crypto.
  */
 @HiltViewModel
 class ProgressViewModel @Inject constructor(
     private val getWeeklyStatsUseCase: GetWeeklyStatsUseCase,
     private val getHistoryUseCase: GetHistoryUseCase,
-    private val deleteMealEntryUseCase: DeleteMealEntryUseCase
+    private val deleteMealEntryUseCase: DeleteMealEntryUseCase,
+    private val generateNutritionPdfReportUseCase: GenerateNutritionPdfReportUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(ProgressState())
@@ -86,5 +89,36 @@ class ProgressViewModel @Inject constructor(
                 _state.value = _state.value.copy(error = result.message)
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun exportPdfReport(period: ReportPeriod) {
+        generateNutritionPdfReportUseCase(period).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(
+                        isExportingPdf = true,
+                        exportedPdfUri = null,
+                        error = null
+                    )
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(
+                        isExportingPdf = false,
+                        exportedPdfUri = result.data,
+                        error = null
+                    )
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(
+                        isExportingPdf = false,
+                        error = result.message
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun clearExportedPdf() {
+        _state.value = _state.value.copy(exportedPdfUri = null)
     }
 }

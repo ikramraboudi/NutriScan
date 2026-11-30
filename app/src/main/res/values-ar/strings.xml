@@ -296,4 +296,17 @@
     <string name="profile_photo_choose">اختيار صورة</string>
     <string name="profile_photo_remove">حذف الصورة</string>
     <string name="profile_photo_dialog_msg">خصّص صورتك الشخصية أو عد إلى الأحرف الأولى.</string>
+    <string name="export_pdf_btn">تصدير بصيغة PDF</string>
+    <string name="export_pdf_sub">التقدم والنصائح وتقييم الهدف (اليوم / الأسبوع)</string>
+    <string name="export_pdf_dialog_title">اختر فترة التقرير</string>
+    <string name="export_pdf_daily">تقرير اليوم</string>
+    <string name="export_pdf_weekly">تقرير الأسبوع</string>
+    <string name="export_pdf_share_title">مشاركة تقرير نوتري سكان PDF</string>
+    <string name="pdf_period_daily">التقرير اليومي</string>
+    <string name="pdf_period_weekly">ملخص التقرير الأسبوعي</string>
+    <string name="pdf_generated_at">تم الإنشاء في %1$s</string>
+    <string name="pdf_validation_header">التحقق من الهدف</string>
+    <string name="pdf_validation_met">تم تحقيق الهدف (85–115٪)</string>
+    <string name="pdf_validation_insufficient">المدخول غير كافٍ</string>
+    <string name="pdf_validation_exceeded">تم تجاوز الهدف</string>
 </resources>

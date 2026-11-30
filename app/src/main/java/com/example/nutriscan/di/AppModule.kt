@@ -25,6 +25,8 @@ import com.example.nutriscan.data.repositories.ProductRepository
 import com.example.nutriscan.data.repositories.ProductRepositoryImpl
 import com.example.nutriscan.data.repositories.ProfileRepository
 import com.example.nutriscan.data.repositories.ProfileRepositoryImpl
+import com.example.nutriscan.data.repositories.ReportExportRepository
+import com.example.nutriscan.data.repositories.ReportExportRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -149,5 +151,13 @@ object AppModule {
         nutritionGoalDao: NutritionGoalDao
     ): AuthRepository {
         return AuthRepositoryImpl(userDao, sessionDao, nutritionGoalDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReportExportRepository(
+        app: Application
+    ): ReportExportRepository {
+        return ReportExportRepositoryImpl(app)
     }
 }

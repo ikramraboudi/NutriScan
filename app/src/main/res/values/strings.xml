@@ -296,4 +296,17 @@
     <string name="profile_photo_choose">Choisir une photo</string>
     <string name="profile_photo_remove">Supprimer la photo</string>
     <string name="profile_photo_dialog_msg">Personnalisez votre avatar ou réinitialisez vos initiales.</string>
+    <string name="export_pdf_btn">Exporter en PDF</string>
+    <string name="export_pdf_sub">Bilan, conseils et validation (jour / semaine)</string>
+    <string name="export_pdf_dialog_title">Choisir la période à exporter</string>
+    <string name="export_pdf_daily">Bilan du jour</string>
+    <string name="export_pdf_weekly">Bilan de la semaine</string>
+    <string name="export_pdf_share_title">Partager le bilan NutriScan (PDF)</string>
+    <string name="pdf_period_daily">Bilan de la journée</string>
+    <string name="pdf_period_weekly">Bilan hebdomadaire (moyenne)</string>
+    <string name="pdf_generated_at">Généré le %1$s</string>
+    <string name="pdf_validation_header">Validation nutritionnelle</string>
+    <string name="pdf_validation_met">Objectif atteint (85–115 %)</string>
+    <string name="pdf_validation_insufficient">Apport insuffisant</string>
+    <string name="pdf_validation_exceeded">Objectif dépassé</string>
 </resources>

@@ -10,5 +10,7 @@ data class ProgressState(
     val isLoading: Boolean = false,
     val weeklyStats: WeeklyStats? = null,
     val historyEntries: List<MealEntry> = emptyList(),
+    val isExportingPdf: Boolean = false,
+    val exportedPdfUri: String? = null,
     val error: String? = null
 )
