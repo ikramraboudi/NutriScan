@@ -63,7 +63,7 @@ import com.example.nutriscan.R
 import com.example.nutriscan.domain.models.ActivityAdviceType
 import com.example.nutriscan.domain.models.DayStat
 import com.example.nutriscan.domain.models.WeeklyStats
-import com.example.nutriscan.ui.components.MacroBar
+import com.example.nutriscan.ui.components.HatchedMacroPill
 import com.example.nutriscan.ui.components.localizedActivityLabel
 import com.example.nutriscan.ui.components.shortDayAbbreviation
 import com.example.nutriscan.ui.theme.AlertRed
@@ -197,24 +197,35 @@ fun StatisticsScreen(
                     val avgCarbs = if (days.isNotEmpty()) days.sumOf { it.carbs } / days.size else 0.0
                     val avgFat = if (days.isNotEmpty()) days.sumOf { it.fat } / days.size else 0.0
 
-                    MacroBar(
-                        name = stringResource(R.string.protein),
-                        currentGrams = avgProteins,
-                        goalGrams = stats?.goalProteins ?: 130,
-                        color = MacroProtein
-                    )
-                    MacroBar(
-                        name = stringResource(R.string.carbs),
-                        currentGrams = avgCarbs,
-                        goalGrams = stats?.goalCarbs ?: 220,
-                        color = MacroCarbs
-                    )
-                    MacroBar(
-                        name = stringResource(R.string.fat),
-                        currentGrams = avgFat,
-                        goalGrams = stats?.goalFat ?: 65,
-                        color = MacroFat
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        HatchedMacroPill(
+                            name = stringResource(R.string.protein),
+                            currentGrams = avgProteins,
+                            goalGrams = stats?.goalProteins ?: 130,
+                            color = MacroProtein,
+                            modifier = Modifier.weight(1f)
+                        )
+                        HatchedMacroPill(
+                            name = stringResource(R.string.carbs),
+                            currentGrams = avgCarbs,
+                            goalGrams = stats?.goalCarbs ?: 220,
+                            color = MacroCarbs,
+                            modifier = Modifier.weight(1f)
+                        )
+                        HatchedMacroPill(
+                            name = stringResource(R.string.fat),
+                            currentGrams = avgFat,
+                            goalGrams = stats?.goalFat ?: 65,
+                            color = MacroFat,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
