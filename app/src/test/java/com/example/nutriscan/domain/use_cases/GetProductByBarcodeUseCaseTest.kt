@@ -4,7 +4,10 @@ import app.cash.turbine.test
 import com.example.nutriscan.common.Resource
 import com.example.nutriscan.data.repositories.ProductRepository
 import com.example.nutriscan.data.repositories.models.ProductData
+import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -132,5 +135,42 @@ class GetProductByBarcodeUseCaseTest {
 
             awaitComplete()
         }
+    }
+
+    /** Vérifie que le chargement depuis la recherche ne marque pas le produit comme scanné. */
+    @Test
+    fun `when invoked from search without scan flag, refreshProduct keeps isScanned false`() = runTest {
+        coEvery { productRepository.getCachedProduct("3017620422003") } returns sampleProductData
+        coEvery { productRepository.refreshProduct("3017620422003", isScanned = false) } returns sampleProductData
+
+        getProductByBarcodeUseCase("3017620422003", isScanned = false).test {
+            assertTrue(awaitItem() is Resource.Loading)
+            assertTrue(awaitItem() is Resource.Loading)
+            assertTrue(awaitItem() is Resource.Success)
+            awaitComplete()
+        }
+
+        coVerify(exactly = 0) { productRepository.markProductAsScanned(any()) }
+        coVerify(exactly = 1) { productRepository.refreshProduct("3017620422003", isScanned = false) }
+    }
+
+    /** Vérifie qu'un scan caméra hors ligne d'un produit en cache le promeut dans l'historique des scans. */
+    @Test
+    fun `when scanned offline with cached product, marks product as scanned before offline fallback`() = runTest {
+        coEvery { productRepository.getCachedProduct("3017620422003") } returns sampleProductData
+        coEvery { productRepository.markProductAsScanned("3017620422003") } just Runs
+        coEvery { productRepository.refreshProduct("3017620422003", isScanned = true) } throws IOException("Offline")
+
+        getProductByBarcodeUseCase("3017620422003", isScanned = true).test {
+            assertTrue(awaitItem() is Resource.Loading)
+            assertTrue(awaitItem() is Resource.Loading)
+            val fallback = awaitItem()
+            assertTrue(fallback is Resource.Success)
+            assertEquals(GetProductByBarcodeUseCase.CACHE_OFFLINE_MESSAGE, fallback.message)
+            awaitComplete()
+        }
+
+        coVerify(exactly = 1) { productRepository.markProductAsScanned("3017620422003") }
+        coVerify(exactly = 1) { productRepository.refreshProduct("3017620422003", isScanned = true) }
     }
 }

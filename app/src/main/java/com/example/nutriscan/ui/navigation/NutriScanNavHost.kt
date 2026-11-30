@@ -153,7 +153,7 @@ fun NutriScanNavHost(
                     state = viewModel.state.value,
                     onBarcodeDetected = { barcode ->
                         viewModel.onBarcodeScanned(barcode)
-                        navController.navigate(Screen.ProductResult.createRoute(barcode))
+                        navController.navigate(Screen.ProductResult.createRoute(barcode, isScanned = true))
                     },
                     onNutritionOcrDetected = viewModel::onNutritionOcrDetected,
                     onSetScanMode = viewModel::setScanMode,
@@ -238,15 +238,23 @@ fun NutriScanNavHost(
 
             composable(
                 route = Screen.ProductResult.route,
-                arguments = listOf(navArgument("barcode") { type = NavType.StringType })
+                arguments = listOf(
+                    navArgument("barcode") { type = NavType.StringType },
+                    navArgument("isScanned") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    }
+                )
             ) { backStackEntry ->
                 val parentEntry = remember(backStackEntry) {
                     navController.getBackStackEntry("scan_graph")
                 }
                 val viewModel: ScanViewModel = hiltViewModel(parentEntry)
                 val barcode = backStackEntry.arguments?.getString("barcode") ?: ""
+                val isScanned = backStackEntry.arguments?.getBoolean("isScanned") ?: false
                 ProductResultScreen(
                     barcode = barcode,
+                    isScanned = isScanned,
                     state = viewModel.state.value,
                     onLoadProduct = viewModel::loadProduct,
                     onAddProductToDiary = viewModel::addProductToDiary,

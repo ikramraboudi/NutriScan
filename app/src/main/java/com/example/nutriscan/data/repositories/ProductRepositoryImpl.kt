@@ -58,7 +58,7 @@ class ProductRepositoryImpl @Inject constructor(
     }
 
     /** Récupère le produit sur Open Food Facts (L3), l'enregistre dans Room (SSOT) puis en RAM. */
-    override suspend fun refreshProduct(barcode: String): ProductData {
+    override suspend fun refreshProduct(barcode: String, isScanned: Boolean): ProductData {
         val userId = activeUserId()
         val key = cacheKey(userId, barcode)
 
@@ -68,15 +68,39 @@ class ProductRepositoryImpl @Inject constructor(
             ?: throw IOException("Produit non trouvé sur Open Food Facts ($barcode)")
 
         val freshData = productDto.toProductData()
+        val existingEntity = productDao.getProductByBarcode(userId, barcode)
+        // Une consultation via recherche ne doit jamais rétrograder un produit déjà scanné ni polluer les scans
+        val effectiveIsScanned = isScanned || (existingEntity?.isScanned == true)
+        val effectiveScannedAt = if (isScanned || existingEntity == null) {
+            System.currentTimeMillis()
+        } else {
+            existingEntity.scannedAt
+        }
 
         // Room est la source unique de vérité : on écrit dans Room puis on relit
-        productDao.insertProduct(freshData.toProductEntity(isScanned = true, userId = userId))
+        productDao.insertProduct(
+            freshData.toProductEntity(
+                scannedAt = effectiveScannedAt,
+                isScanned = effectiveIsScanned,
+                userId = userId
+            )
+        )
         val persisted = productDao.getProductByBarcode(userId, barcode)?.toProductData() ?: freshData
 
         // Mise à jour du cache mémoire
         memoryCache.put(key, persisted)
 
         return persisted
+    }
+
+    /** Marque un produit déjà présent dans Room comme scanné pour l'utilisateur actif. */
+    override suspend fun markProductAsScanned(barcode: String) {
+        val userId = activeUserId()
+        productDao.markProductAsScanned(
+            userId = userId,
+            barcode = barcode,
+            scannedAt = System.currentTimeMillis()
+        )
     }
 
     /** Recherche en ligne avec persistance locale et fallback SQL hors-ligne sur IOException. */

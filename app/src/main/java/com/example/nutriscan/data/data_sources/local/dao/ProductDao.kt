@@ -25,6 +25,10 @@ interface ProductDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertProductsIfAbsent(products: List<ProductEntity>)
 
+    /** Marque un produit déjà mis en cache comme scanné avec un horodatage actualisé. */
+    @Query("UPDATE products SET isScanned = 1, scannedAt = :scannedAt WHERE userId = :userId AND barcode = :barcode")
+    suspend fun markProductAsScanned(userId: String, barcode: String, scannedAt: Long)
+
     /** Observe l'historique des produits scannés par l'utilisateur (les plus récents d'abord). */
     @Query("SELECT * FROM products WHERE userId = :userId AND isScanned = 1 ORDER BY scannedAt DESC")
     fun observeScanHistory(userId: String): Flow<List<ProductEntity>>

@@ -208,7 +208,7 @@
     <string name="no_product_found_sub">تحقق من الإملاء أو جرب كلمة مفتاحية أخرى.</string>
     <string name="scanned_products_title">المنتجات الممسوحة</string>
     <string name="scanned_products_empty_title">لا توجد منتجات ممسوحة</string>
-    <string name="scanned_products_empty_sub">المنتجات التي تمسحها أو تتصفحها تبقى متاحة هنا دون إنترنت.</string>
+    <string name="scanned_products_empty_sub">المنتجات التي تمسحها ضوئياً ستظهر هنا وتبقى متاحة دون إنترنت.</string>
     <string name="product_detail_title">بطاقة المنتج</string>
     <string name="add_to_diary_btn">إضافة إلى يومياتي</string>
     <string name="offline_data_title">بيانات دون اتصال</string>

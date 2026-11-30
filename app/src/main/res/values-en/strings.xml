@@ -208,7 +208,7 @@
     <string name="no_product_found_sub">Check spelling or try a broader keyword.</string>
     <string name="scanned_products_title">Scanned Products</string>
     <string name="scanned_products_empty_title">No scanned products</string>
-    <string name="scanned_products_empty_sub">Products you scan or view appear here and remain available offline.</string>
+    <string name="scanned_products_empty_sub">Products you scan appear here and remain available offline.</string>
     <string name="product_detail_title">Product Details</string>
     <string name="add_to_diary_btn">Add to my diary</string>
     <string name="offline_data_title">Offline data</string>

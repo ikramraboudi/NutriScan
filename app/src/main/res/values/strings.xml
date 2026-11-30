@@ -208,7 +208,7 @@
     <string name="no_product_found_sub">Vérifiez l\'orthographe ou essayez un mot-clé plus générique.</string>
     <string name="scanned_products_title">Produits scannés</string>
     <string name="scanned_products_empty_title">Aucun produit scanné</string>
-    <string name="scanned_products_empty_sub">Les produits que vous scannez ou consultez apparaîtront ici et resteront accessibles hors ligne.</string>
+    <string name="scanned_products_empty_sub">Les produits que vous scannez apparaîtront ici et resteront accessibles hors ligne.</string>
     <string name="product_detail_title">Fiche produit</string>
     <string name="add_to_diary_btn">Ajouter à mon journal</string>
     <string name="offline_data_title">Données hors ligne</string>

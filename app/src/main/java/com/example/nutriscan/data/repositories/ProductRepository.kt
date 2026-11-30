@@ -16,8 +16,15 @@ interface ProductRepository {
 
     /**
      * Interroge l'API réseau (niveau 3), persiste le produit dans Room (SSOT), met à jour le cache mémoire et retourne la donnée fraîche.
+     * Si [isScanned] vaut true (scan caméra), l'article est marqué comme scanné dans l'historique ;
+     * sinon (recherche / fiche alternative), le statut scanné existant est préservé sans polluer l'historique des scans.
      */
-    suspend fun refreshProduct(barcode: String): ProductData
+    suspend fun refreshProduct(barcode: String, isScanned: Boolean = false): ProductData
+
+    /**
+     * Marque un produit déjà présent en cache local comme réellement scanné pour l'utilisateur actif.
+     */
+    suspend fun markProductAsScanned(barcode: String)
 
     /**
      * Recherche textuelle d'aliments via l'API Open Food Facts.
@@ -30,7 +37,7 @@ interface ProductRepository {
     suspend fun getAlternatives(category: String, targetGrade: String? = null): List<ProductData>
 
     /**
-     * Flux réactif observant l'historique complet des produits scannés et consultés.
+     * Flux réactif observant uniquement l'historique des produits réellement scannés (isScanned = 1).
      */
     fun observeScanHistory(): Flow<List<ProductData>>
 

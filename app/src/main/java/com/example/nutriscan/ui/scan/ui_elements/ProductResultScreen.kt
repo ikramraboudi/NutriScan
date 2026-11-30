@@ -101,20 +101,21 @@ import java.util.Locale
 fun ProductResultScreen(
     barcode: String,
     state: ScanState,
-    onLoadProduct: (String) -> Unit,
+    onLoadProduct: (String, Boolean) -> Unit,
     onAddProductToDiary: (Product, Double, MealType, String, () -> Unit) -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToAlternative: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isScanned: Boolean = false
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     var showAddToDiaryDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(barcode) {
-        if (state.product?.barcode != barcode) {
-            onLoadProduct(barcode)
+    LaunchedEffect(barcode, isScanned) {
+        if (state.product?.barcode != barcode && !(state.isLoading && state.scannedBarcode == barcode)) {
+            onLoadProduct(barcode, isScanned)
         }
     }
 
@@ -182,7 +183,7 @@ fun ProductResultScreen(
                 state.error != null && state.product == null -> {
                     ErrorView(
                         message = state.error,
-                        onRetry = { onLoadProduct(barcode) }
+                        onRetry = { onLoadProduct(barcode, isScanned) }
                     )
                 }
                 state.product != null -> {

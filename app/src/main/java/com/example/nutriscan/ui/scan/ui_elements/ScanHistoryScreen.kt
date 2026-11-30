@@ -117,7 +117,7 @@ fun ScanHistoryScreen(
                         IconButton(onClick = { onDeleteItem(product.barcode) }) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "Supprimer de l'historique",
+                                contentDescription = stringResource(R.string.delete),
                                 tint = AlertRed.copy(alpha = 0.75f)
                             )
                         }

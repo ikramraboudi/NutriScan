@@ -23,9 +23,10 @@ sealed class Screen(val route: String) {
     object ScanHistory : Screen("scan_history_screen")
 
     // Écrans de résultats
-    object ProductResult : Screen("product_result_screen/{barcode}") {
+    object ProductResult : Screen("product_result_screen/{barcode}?isScanned={isScanned}") {
         /** Construit la route de fiche produit pour un code-barres donné. */
-        fun createRoute(barcode: String): String = "product_result_screen/$barcode"
+        fun createRoute(barcode: String, isScanned: Boolean = false): String =
+            if (isScanned) "product_result_screen/$barcode?isScanned=true" else "product_result_screen/$barcode"
     }
     object MealResult : Screen("meal_result_screen")
 

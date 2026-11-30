@@ -48,6 +48,7 @@ class ScanViewModel @Inject constructor(
 
     private var userAllergies: List<String> = emptyList()
     private var searchJob: Job? = null
+    private var loadProductJob: Job? = null
 
     init {
         observeUserPreferences()
@@ -103,17 +104,14 @@ class ScanViewModel @Inject constructor(
      * Détection d'un code-barres par l'analyseur CameraX.
      */
     fun onBarcodeScanned(barcode: String) {
-        if (_state.value.scannedBarcode == barcode && _state.value.product != null) {
-            return
-        }
         _state.value = _state.value.copy(scannedBarcode = barcode)
-        loadProduct(barcode)
+        loadProduct(barcode, isScanned = true)
     }
 
     /**
      * Récupération d'un produit par son code-barres avec stratégie offline-first.
      */
-    fun loadProduct(barcode: String) {
+    fun loadProduct(barcode: String, isScanned: Boolean = false) {
         if (_state.value.product?.barcode != barcode) {
             _state.value = _state.value.copy(
                 scannedBarcode = barcode,
@@ -124,8 +122,14 @@ class ScanViewModel @Inject constructor(
                 allergenAlerts = emptyList(),
                 error = null
             )
+        } else {
+            _state.value = _state.value.copy(
+                scannedBarcode = barcode,
+                error = null
+            )
         }
-        getProductByBarcodeUseCase(barcode).onEach { result ->
+        loadProductJob?.cancel()
+        loadProductJob = getProductByBarcodeUseCase(barcode, isScanned = isScanned).onEach { result ->
             when (result) {
                 is Resource.Loading -> {
                     _state.value = _state.value.copy(

@@ -177,6 +177,12 @@ class AuthRepositoryImplTest {
             state.value = this.products.values.toList()
         }
 
+        override suspend fun markProductAsScanned(userId: String, barcode: String, scannedAt: Long) {
+            val existing = products[userId to barcode] ?: return
+            products[userId to barcode] = existing.copy(isScanned = true, scannedAt = scannedAt)
+            state.value = products.values.toList()
+        }
+
         override fun observeScanHistory(userId: String): Flow<List<ProductEntity>> =
             state.map { list -> list.filter { it.userId == userId && it.isScanned } }
 

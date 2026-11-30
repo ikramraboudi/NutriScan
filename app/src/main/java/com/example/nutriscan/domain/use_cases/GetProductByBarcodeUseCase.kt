@@ -23,12 +23,15 @@ class GetProductByBarcodeUseCase @Inject constructor(
 ) {
 
     /** Lit le cache RAM/Room puis rafraîchit sur Open Food Facts (avec repli hors-ligne). */
-    operator fun invoke(barcode: String): Flow<Resource<Product>> = flow {
+    operator fun invoke(barcode: String, isScanned: Boolean = false): Flow<Resource<Product>> = flow {
         emit(Resource.Loading())
 
         // Vérification immédiate du cache (Mémoire puis Disque Room)
         val cachedData = repository.getCachedProduct(barcode)
         if (cachedData != null) {
+            if (isScanned) {
+                repository.markProductAsScanned(barcode)
+            }
             val cachedScore = calculateHealthScoreUseCase(
                 nutriScoreGrade = cachedData.nutriScoreGrade,
                 novaGroup = cachedData.novaGroup,
@@ -44,7 +47,7 @@ class GetProductByBarcodeUseCase @Inject constructor(
 
         try {
             // Requête réseau + mise à jour automatique de Room et de la mémoire par le repository
-            val freshData = repository.refreshProduct(barcode)
+            val freshData = repository.refreshProduct(barcode, isScanned = isScanned)
             val freshScore = calculateHealthScoreUseCase(
                 nutriScoreGrade = freshData.nutriScoreGrade,
                 novaGroup = freshData.novaGroup,
