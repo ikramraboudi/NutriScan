@@ -247,15 +247,6 @@ private fun ProductDetailContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Bandeau d'alerte rouge vif tout en haut pour avertir immédiatement du danger
-        if (allergenAlerts.isNotEmpty()) {
-            AlertBanner(
-                title = stringResource(R.string.allergen_danger_headline),
-                message = stringResource(R.string.allergen_alert_msg, alertsSummary),
-                type = AlertType.ALLERGEN
-            )
-        }
-
         // Alerte mode hors ligne si produit servi du cache
         if (isCachedOffline) {
             AlertBanner(
